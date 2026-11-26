@@ -5,8 +5,26 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['var(--font-display)', 'Fraunces', 'Georgia', 'serif'],
-        body: ['var(--font-body)', 'Inter', 'system-ui', 'sans-serif'],
+        display: [
+          'var(--font-display)',
+          'Fraunces',
+          'Georgia',
+          '"Songti SC"',
+          '"Noto Serif SC"',
+          '"SimSun"',
+          'serif',
+        ],
+        body: [
+          'var(--font-body)',
+          'Inter',
+          'system-ui',
+          '-apple-system',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Microsoft YaHei"',
+          '"Noto Sans SC"',
+          'sans-serif',
+        ],
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {

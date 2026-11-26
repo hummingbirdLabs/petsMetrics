@@ -2,7 +2,7 @@
 
 城市野生动物野外指南：把 GBIF + iNaturalist 的开放观测数据在构建时展开成静态页面，回答“这座城市这个月能看到什么、在哪里看、怎么认”，靠自然搜索持续获客，后续把同一份数据打包成 PDF 出售。
 
-**Live:** https://city-nature-handbook.pages.dev
+**Live:** https://petsmetrics.com (Cloudflare Pages preview: https://petsmetrics.pages.dev)
 
 **当前规模:** 6 个城市、214 个物种页、72 个月度指南、36 个公园页、30 个分组页、72 个可打印清单，共 442 个静态页。
 
@@ -45,6 +45,7 @@
 - Next.js 14 (App Router, `output: 'export'`)
 - Tailwind CSS
 - Static JSON dataset committed under `src/data/cities`
+- Bilingual routing: English at `/`, Chinese at `/zh/`
 - Cloudflare Pages for hosting
 
 No database, no server runtime. The only client-side fetch is the static
@@ -257,25 +258,27 @@ Connect the repository in the Cloudflare dashboard and use:
 - Framework preset: **Next.js (Static HTML Export)**
 - Build command: `pnpm build`
 - Build output directory: `out`
-- Environment variable: `NODE_VERSION=20`
+- Environment variables: `NODE_VERSION=20`, `PNPM_VERSION=10`
 
-`wrangler.toml` already declares `pages_build_output_dir = "./out"`.
+`wrangler.toml` declares `name = "petsmetrics"` and
+`pages_build_output_dir = "./out"`.
 
 ### Option B — CLI
 
 ```bash
 pnpm build
-npx wrangler pages deploy out --project-name city-nature-handbook
+npx wrangler pages deploy out --project-name petsmetrics
 ```
 
 The first run will open a browser to authenticate Wrangler.
 
 ### Domain
 
-The scaffold currently runs on `city-nature-handbook.pages.dev`. The brand is
-domain-neutral. To attach a dedicated domain, add it to the Pages project in
-Cloudflare, then update `SITE_URL` in `src/constants/index.ts` and redeploy so
-canonical URLs, the sitemap and Open Graph tags stay consistent.
+The site runs on `https://petsmetrics.com` (project `petsmetrics`, preview at
+`https://petsmetrics.pages.dev`). Both the apex and `www` are attached in
+Cloudflare. Canonical URLs, the sitemap and Open Graph tags all derive from
+`SITE_URL` in `src/constants/index.ts`, so update it and redeploy if the domain
+ever changes.
 
 ---
 
@@ -283,16 +286,21 @@ canonical URLs, the sitemap and Open Graph tags stay consistent.
 
 ```
 src/
-  app/                 routes (home, cities, city, month, species, park,
-                       group pages, search)
-  components/site/     header, footer, species card, season bar, group view,
-                       search client, image fallback, JSON-LD
+  app/(en)/            English routes at the site root
+  app/(zh)/zh/         Chinese routes under /zh
+  views/               shared page views, rendered by both language trees
+  components/site/     header, language switcher, footer, species card,
+                       season bar, group view, search client, JSON-LD
   data/cities/         generated dataset (one JSON per city + index)
   data/editorial/      hand-written field notes, keyed by scientific name
+  data/zh/             Chinese copy (cities, parks, field notes), species names
+                       and translated species summaries
+  lib/i18n.ts          dictionaries, locale helpers, localized formatting
   lib/                 types and data helpers
 scripts/
   build-nature-data.mjs   GBIF + iNaturalist ingestion
-  build-search-index.mjs  static search index for /search/
+  build-zh-names.mjs      fetches Chinese species names from iNaturalist
+  build-search-index.mjs  builds /search-index.json and /search-index.zh.json
   check-freshness.mjs     warns when the dataset is stale
   validate-data.mjs       dataset integrity checks (+ optional image check)
 public/
@@ -301,6 +309,21 @@ public/
 wrangler.toml             Cloudflare Pages project config
 TASKS.md                  task list, gates and progress log
 ```
+
+---
+
+## Languages
+
+English is served from `/`, Chinese from `/zh/`; both are generated at build
+time with `hreflang`, per-language canonical URLs and their own search index.
+
+- UI strings, month/group/season labels live in `src/lib/i18n.ts`.
+- Chinese city intros, park copy and field notes live in `src/data/zh/content.json`.
+- Chinese species names live in `src/data/zh/species-names.json` and are fetched
+  from iNaturalist (`node scripts/build-zh-names.mjs`) after the dataset changes.
+  Species without a Chinese name fall back to the English common name.
+- Chinese species summaries live in `src/data/zh/species-summaries.json`. All 155
+  species in the current dataset are translated; new species need an entry there.
 
 ---
 

@@ -19,7 +19,7 @@
 | 阶段 | 目标 | 状态 |
 |---|---|---|
 | 第一步 | 数据资料站：数据集 → 静态页面 → 自然流量 | 进行中 |
-| 第二步 | 部署到 Cloudflare Pages | 待执行（部署动作由用户完成） |
+| 第二步 | 部署到 Cloudflare Pages | 已完成（2026-11-26，Git 集成 + 自定义域名） |
 | 第三步 | Creem 售卖 PDF | 未开始，仅做架构预留 |
 
 ---
@@ -50,6 +50,7 @@
 | P1-2 | 跨城市物种关联 | 已完成 |
 | P1-3 | Breadcrumb / FAQ 结构化数据 | 已完成 |
 | P1-4 | 可打印月度清单 | 已完成 |
+| P2-1 | 中文多语种（`/zh` + 语言切换） | 已完成 |
 
 ---
 
@@ -203,10 +204,22 @@ scripts/validate-jsonld.mjs         结构化数据校验
   - 新增 72 个可打印月度清单（noindex），带打印样式。
   - 搜索索引扩到 328 条 / 113.6 KB。
 - 验证结果：`pnpm build` 442 个静态页；sitemap 364 条 URL；`pnpm validate --check-images` 0 errors / 23 warnings；`pnpm validate:jsonld` 865 块、0 错误。
+- 完成第二步：
+  - Cloudflare Pages 项目 `petsmetrics` 接入 GitHub `hummingbirdLabs/petsMetrics` 的 `main`，构建命令 `pnpm build`、输出 `out`，环境变量 `NODE_VERSION=20`、`PNPM_VERSION=10`。
+  - `SITE_URL` 改为 `https://petsmetrics.com`；`petsmetrics.com` 与 `www.petsmetrics.com` 已绑定并启用 SSL。
+  - Vercel 项目 `pets-metrics` 及其域名已删除；`package.json` 的 `deploy` 脚本改为 `--project-name petsmetrics`。
+- 验证结果：apex / www / `/search-index.json` / 城市页 / 物种页 / `sitemap.xml` / `robots.txt` 均返回 200；canonical 与 sitemap 指向 `https://petsmetrics.com`；响应 Server 为 cloudflare。
+- 完成 P2-1 中文多语种：
+  - 路由：英文保持在根路径，中文在 `/zh/`；`app/(en)` 与 `app/(zh)` 各用一个 root layout，`lang` 分别为 `en` / `zh-CN`。
+  - 页面视图抽到 `src/views/`，两套路由共用；Header 增加语言切换（原生 select，沿用现有胶囊样式）。
+  - 文案：`src/lib/i18n.ts` 双语字典；`src/data/zh/content.json` 存放城市介绍、公园信息与 18 个重点物种的野外笔记中文版；`src/data/zh/species-names.json` 保存从 iNaturalist 获取的物种中文名（155 个物种中 146 个有中文名，其余回退英文）。
+  - SEO：逐页 canonical 与 hreflang（`en` / `zh-CN` / `x-default`）、双语 sitemap；新增中文搜索索引 `/search-index.zh.json`。
+- 验证结果：`pnpm build` 通过，英文 442 页 + 中文 437 页；浏览器验证 `/zh/` 中文首页渲染和语言切换回 `/` 正常。
+- 155 个物种的维基百科简介已全部翻译（`src/data/zh/species-summaries.json`）；中文物种名来自 iNaturalist 社区名称。数据集新增物种时需同步补充这两个文件，否则回退英文。
 
 ### 已知问题
 
 - 23 条 warning：部分哺乳类、两栖类、地衣的“相似物种”少于 2 个，因为同城同类物种本来就少；另有 1 条摘要过短。不影响页面，扩城后自然缓解。
 - 搜索索引会随城市数增长（当前 113.6 KB），超过 200 KB 时需要改为按城市拆分或加防抖。
-- “本月”正确性依赖每月重建；自动定时重建需要第二步部署方案确定后配置。
+- “本月”正确性依赖每月重建；目前没有定时任务，需要配置 Pages Deploy Hook + GitHub Actions 定时触发。
 - 可打印清单页为 noindex，不进 sitemap；后续做 PDF 时直接复用这些路由。

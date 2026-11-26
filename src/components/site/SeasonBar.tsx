@@ -1,18 +1,23 @@
 import { MONTHS } from '@/lib/data';
+import { getDict, type Locale } from '@/lib/i18n';
 
 interface Props {
   values: number[];
+  locale: Locale;
   compact?: boolean;
 }
 
-export function SeasonBar({ values, compact = false }: Props) {
+export function SeasonBar({ values, locale, compact = false }: Props) {
   const activeIndex = new Date().getMonth();
+  const dict = getDict(locale);
 
   return (
     <div
       className="grid grid-cols-12 items-end gap-[3px]"
       role="img"
-      aria-label="Monthly activity: January to December"
+      aria-label={
+        locale === 'zh' ? '逐月活跃度：一月至十二月' : 'Monthly activity: January to December'
+      }
     >
       {values.map((value, index) => {
         const height = Math.max(10, value);
@@ -28,7 +33,7 @@ export function SeasonBar({ values, compact = false }: Props) {
             />
             {!compact && (
               <span className={`font-mono text-[9px] ${isActive ? 'text-clay' : 'text-muted/70'}`}>
-                {MONTHS[index].short.charAt(0)}
+                {locale === 'zh' ? dict.monthsShort[index] : dict.monthsShort[index].charAt(0)}
               </span>
             )}
           </div>

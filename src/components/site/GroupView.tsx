@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import type { City, SpeciesGroup } from '@/lib/types';
+import { currentMonth, displayName, GROUPS, groupSlug, MONTHS } from '@/lib/data';
 import {
-  currentMonth,
-  displayName,
-  GROUPS,
-  groupSlug,
-  MONTHS,
-} from '@/lib/data';
+  cityName,
+  fmt,
+  getDict,
+  groupLabel,
+  localePath,
+  monthName,
+  monthShort,
+  speciesName,
+  type Locale,
+} from '@/lib/i18n';
 import { SpeciesCard } from './SpeciesCard';
 import { SpeciesImage } from './SpeciesImage';
 import { BreadcrumbJsonLd } from './BreadcrumbJsonLd';
@@ -14,12 +19,18 @@ import { BreadcrumbJsonLd } from './BreadcrumbJsonLd';
 interface Props {
   city: City;
   group: SpeciesGroup;
+  locale: Locale;
 }
 
-export function GroupView({ city, group }: Props) {
+export function GroupView({ city, group, locale }: Props) {
+  const dict = getDict(locale);
   const slug = groupSlug(group);
   const month = currentMonth();
   const monthIndex = MONTHS.findIndex((item) => item.slug === month.slug);
+  const label = groupLabel(group, locale);
+  const name = cityName(city, locale);
+  const monthText = monthName(month.slug, locale);
+  const path = localePath(locale, `/${city.slug}/${slug}/`);
 
   const groupSpecies = city.species
     .filter((species) => species.group === group)
@@ -28,14 +39,15 @@ export function GroupView({ city, group }: Props) {
   if (!groupSpecies.length) {
     return (
       <section className="wrap pb-20 pt-14">
-        <p className="eyebrow">{city.name}</p>
-        <h1 className="mt-3 font-display text-4xl">No {group.toLowerCase()} recorded yet</h1>
+        <p className="eyebrow">{name}</p>
+        <h1 className="mt-3 font-display text-4xl">
+          {fmt(dict.group.noneTitle, { group: label })}
+        </h1>
         <p className="mt-4 max-w-xl text-muted">
-          This group has not been added for {city.name}. The full city guide covers
-          everything recorded so far.
+          {fmt(dict.group.noneBody, { city: name })}
         </p>
-        <Link href={`/${city.slug}/`} className="btn mt-8">
-          Back to {city.name}
+        <Link href={localePath(locale, `/${city.slug}/`)} className="btn mt-8">
+          {fmt(dict.group.backTo, { city: name })}
         </Link>
       </section>
     );
@@ -43,9 +55,7 @@ export function GroupView({ city, group }: Props) {
 
   const inSeason = [...groupSpecies]
     .filter((species) => species.seasonality[monthIndex] > 0)
-    .sort(
-      (a, b) => b.seasonality[monthIndex] - a.seasonality[monthIndex]
-    )
+    .sort((a, b) => b.seasonality[monthIndex] - a.seasonality[monthIndex])
     .slice(0, 6);
 
   const monthTotals = MONTHS.map((_, index) =>
@@ -54,7 +64,7 @@ export function GroupView({ city, group }: Props) {
   const bestMonths = MONTHS.map((_, index) => index)
     .sort((a, b) => monthTotals[b] - monthTotals[a])
     .slice(0, 3)
-    .map((index) => MONTHS[index].name);
+    .map((index) => monthShort(MONTHS[index].slug, locale));
 
   const heroPhotos = groupSpecies.slice(0, 2);
   const otherGroups = GROUPS.filter((item) => item !== group)
@@ -69,55 +79,55 @@ export function GroupView({ city, group }: Props) {
     <>
       <BreadcrumbJsonLd
         items={[
-          { name: 'Home', path: '/' },
-          { name: 'Cities', path: '/cities/' },
-          { name: city.name, path: `/${city.slug}/` },
-          { name: group, path: `/${city.slug}/${slug}/` },
+          { name: dict.common.home, path: localePath(locale, '/') },
+          { name: dict.common.cities, path: localePath(locale, '/cities/') },
+          { name, path: localePath(locale, `/${city.slug}/`) },
+          { name: label, path },
         ]}
       />
       <div className="wrap pt-6 text-sm text-muted">
-        <Link href="/cities/" className="hover:text-forest">Cities</Link>
+        <Link href={localePath(locale, '/cities/')} className="hover:text-forest">
+          {dict.common.cities}
+        </Link>
         <span className="mx-2 text-line">/</span>
-        <Link href={`/${city.slug}/`} className="hover:text-forest">{city.name}</Link>
+        <Link href={localePath(locale, `/${city.slug}/`)} className="hover:text-forest">
+          {name}
+        </Link>
         <span className="mx-2 text-line">/</span>
-        <span>{group}</span>
+        <span>{label}</span>
       </div>
 
       <section className="wrap grid items-center gap-10 pb-14 pt-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
-          <p className="eyebrow">{city.name} · {groupSpecies.length} species</p>
-          <h1 className="mt-3 font-display text-[42px] leading-[1.03] tracking-tight sm:text-6xl">
-            {group} of {city.name}
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-muted">
-            Every species in this group, built from public observation records —
-            ranked by how often they are seen, with the months that give you the
-            best chance.
+          <p className="eyebrow">
+            {fmt(dict.group.eyebrow, { city: name, count: groupSpecies.length })}
           </p>
+          <h1 className="mt-3 font-display text-[42px] leading-[1.03] tracking-tight sm:text-6xl">
+            {fmt(dict.group.title, { group: label, city: name })}
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-8 text-muted">{dict.group.intro}</p>
 
           <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-5">
             <div>
-              <dt className="eyebrow">Species</dt>
+              <dt className="eyebrow">{dict.common.species}</dt>
               <dd className="mt-1 font-display text-2xl">{groupSpecies.length}</dd>
             </div>
             <div>
-              <dt className="eyebrow">In {month.name}</dt>
+              <dt className="eyebrow">{fmt(dict.group.inMonth, { month: monthText })}</dt>
               <dd className="mt-1 font-display text-2xl">{inSeason.length}</dd>
             </div>
             <div>
-              <dt className="eyebrow">Best months</dt>
-              <dd className="mt-1 text-sm leading-6">
-                {bestMonths.map((item) => item.slice(0, 3)).join(' · ')}
-              </dd>
+              <dt className="eyebrow">{dict.common.bestMonths}</dt>
+              <dd className="mt-1 text-sm leading-6">{bestMonths.join(' · ')}</dd>
             </div>
           </dl>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`/${city.slug}/${month.slug}/`} className="btn">
-              {month.name} in {city.name}
+            <Link href={localePath(locale, `/${city.slug}/${month.slug}/`)} className="btn">
+              {fmt(dict.group.monthInCity, { month: monthText, city: name })}
             </Link>
-            <Link href={`/${city.slug}/`} className="btn-quiet">
-              Full city guide
+            <Link href={localePath(locale, `/${city.slug}/`)} className="btn-quiet">
+              {dict.group.fullCityGuide}
             </Link>
           </div>
         </div>
@@ -130,14 +140,14 @@ export function GroupView({ city, group }: Props) {
             >
               <SpeciesImage
                 src={species.photo.url}
-                alt={`${displayName(species.commonName)} in ${city.name}`}
+                alt={`${speciesName(species, locale)} — ${name}`}
                 width={640}
                 height={760}
                 priority={index === 0}
                 className="aspect-[4/5] w-full object-cover"
               />
               <figcaption className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                {displayName(species.commonName)}
+                {speciesName(species, locale)}
               </figcaption>
             </figure>
           ))}
@@ -148,26 +158,22 @@ export function GroupView({ city, group }: Props) {
         <div className="wrap">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="eyebrow">In season now</p>
+              <p className="eyebrow">{dict.common.inSeason}</p>
               <h2 className="mt-2 font-display text-3xl tracking-tight">
-                {group} to look for in {month.name}
+                {fmt(dict.group.seasonTitle, { group: label, month: monthText })}
               </h2>
             </div>
-            <p className="max-w-md text-sm text-muted">
-              Ranked by observed activity this month, not by rarity.
-            </p>
+            <p className="max-w-md text-sm text-muted">{dict.group.ranked}</p>
           </div>
 
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {inSeason.map((species) => (
-              <SpeciesCard key={species.slug} citySlug={city.slug} species={species} />
+              <SpeciesCard key={species.slug} citySlug={city.slug} species={species} locale={locale} />
             ))}
           </div>
 
           {inSeason.length === 0 && (
-            <p className="mt-6 text-sm text-muted">
-              A quiet month for this group. The list below covers the whole year.
-            </p>
+            <p className="mt-6 text-sm text-muted">{dict.group.quiet}</p>
           )}
         </div>
       </section>
@@ -175,38 +181,42 @@ export function GroupView({ city, group }: Props) {
       <section className="wrap py-14">
         <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-6">
           <div>
-            <p className="eyebrow">The full list</p>
+            <p className="eyebrow">{dict.group.fullList}</p>
             <h2 className="mt-2 font-display text-3xl tracking-tight">
-              All {group.toLowerCase()} in {city.name}
+              {fmt(dict.group.allInCity, { group: label, city: name })}
             </h2>
           </div>
-          <span className="eyebrow">{groupSpecies.length} species</span>
+          <span className="eyebrow">{fmt(dict.group.eyebrow, { city: name, count: groupSpecies.length })}</span>
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {groupSpecies.map((species) => (
-            <SpeciesCard key={species.slug} citySlug={city.slug} species={species} />
+            <SpeciesCard key={species.slug} citySlug={city.slug} species={species} locale={locale} />
           ))}
         </div>
       </section>
 
       <section className="wrap pb-20">
         <div className="border-t border-line pt-6">
-          <p className="eyebrow">Other groups</p>
+          <p className="eyebrow">{dict.group.otherGroups}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {otherGroups.map((item) => (
               <Link
                 key={item.group}
-                href={`/${city.slug}/${item.slug}/`}
+                href={localePath(locale, `/${city.slug}/${item.slug}/`)}
                 className="rounded-full border border-line px-4 py-2 text-sm text-muted transition hover:border-forest hover:text-forest"
               >
-                {item.group} <span className="ml-1 text-muted/70">{item.count}</span>
+                {groupLabel(item.group, locale)} <span className="ml-1 text-muted/70">{item.count}</span>
               </Link>
             ))}
           </div>
 
           <p className="mt-6 text-sm text-muted">
-            Current month: {month.name}. {groupSpecies.length} species indexed for {city.name}.
+            {fmt(dict.group.currentMonthNote, {
+              month: monthText,
+              count: groupSpecies.length,
+              city: name,
+            })}
           </p>
         </div>
       </section>

@@ -5,60 +5,76 @@ import { SITE_URL } from '@/constants';
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
-  const entries: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    { url: `${SITE_URL}/cities/`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${SITE_URL}/this-month/`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${SITE_URL}/about/`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${SITE_URL}/privacy/`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
-    { url: `${SITE_URL}/terms/`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
-  ];
+  const staticPaths = ['/', '/cities/', '/this-month/', '/about/', '/privacy/', '/terms/'];
+
+  const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: now,
+    changeFrequency: path === '/' ? 'weekly' : path === '/about/' ? 'monthly' : 'yearly',
+    priority: path === '/' ? 1 : path === '/cities/' ? 0.9 : 0.5,
+    alternates: {
+      languages: {
+        en: `${SITE_URL}${path}`,
+        'zh-CN': `${SITE_URL}${path === '/' ? '/zh/' : `/zh${path}`}`,
+      },
+    },
+  }));
+
+  const push = (
+    path: string,
+    priority: number,
+    changeFrequency: 'weekly' | 'monthly' | 'yearly'
+  ) => {
+    entries.push({
+      url: `${SITE_URL}${path}`,
+      lastModified: now,
+      changeFrequency,
+      priority,
+      alternates: {
+        languages: {
+          en: `${SITE_URL}${path}`,
+          'zh-CN': `${SITE_URL}/zh${path}`,
+        },
+      },
+    });
+  };
 
   for (const city of cities) {
-    entries.push({
-      url: `${SITE_URL}/${city.slug}/`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    });
+    push(`/${city.slug}/`, 0.9, 'weekly');
 
     for (const month of city.months) {
-      entries.push({
-        url: `${SITE_URL}/${city.slug}/${month.slug}/`,
-        lastModified: now,
-        changeFrequency: 'monthly',
-        priority: 0.7,
-      });
+      push(`/${city.slug}/${month.slug}/`, 0.7, 'monthly');
     }
 
     for (const group of GROUPS) {
       if (!city.species.some((species) => species.group === group)) continue;
-      entries.push({
-        url: `${SITE_URL}/${city.slug}/${groupSlug(group)}/`,
-        lastModified: now,
-        changeFrequency: 'monthly',
-        priority: 0.7,
-      });
+      push(`/${city.slug}/${groupSlug(group)}/`, 0.7, 'monthly');
     }
 
     for (const species of city.species) {
-      entries.push({
-        url: `${SITE_URL}/${city.slug}/species/${species.slug}/`,
-        lastModified: now,
-        changeFrequency: 'monthly',
-        priority: 0.6,
-      });
+      push(`/${city.slug}/species/${species.slug}/`, 0.6, 'monthly');
     }
 
     for (const park of city.parks) {
-      entries.push({
-        url: `${SITE_URL}/${city.slug}/parks/${park.slug}/`,
-        lastModified: now,
-        changeFrequency: 'monthly',
-        priority: 0.6,
-      });
+      push(`/${city.slug}/parks/${park.slug}/`, 0.6, 'monthly');
     }
   }
 
-  return entries;
+  // Chinese URLs are listed explicitly so both language trees are discoverable.
+  const chineseEntries: MetadataRoute.Sitemap = entries.map((entry) => {
+    const enUrl = String(entry.url);
+    const path = enUrl.slice(SITE_URL.length);
+    return {
+      ...entry,
+      url: `${SITE_URL}${path === '/' ? '/zh/' : `/zh${path}`}`,
+      alternates: {
+        languages: {
+          en: `${SITE_URL}${path}`,
+          'zh-CN': `${SITE_URL}${path === '/' ? '/zh/' : `/zh${path}`}`,
+        },
+      },
+    };
+  });
+
+  return [...entries, ...chineseEntries];
 }

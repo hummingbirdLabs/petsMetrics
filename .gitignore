@@ -15,6 +15,7 @@ dist/
 scripts/.cache/
 build.log
 public/search-index.json
+public/search-index.zh.json
 
 # === TypeScript ===
 *.tsbuildinfo

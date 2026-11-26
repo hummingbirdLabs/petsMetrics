@@ -9,10 +9,11 @@
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
     "data": "node scripts/build-nature-data.mjs",
+    "names:zh": "node scripts/build-zh-names.mjs",
     "index": "node scripts/build-search-index.mjs",
     "validate": "node scripts/validate-data.mjs",
     "validate:jsonld": "node scripts/validate-jsonld.mjs",
-    "deploy": "npx --yes wrangler@latest pages deploy out --project-name city-nature-handbook"
+    "deploy": "npx --yes wrangler@latest pages deploy out --project-name petsmetrics"
   },
   "dependencies": {
     "next": "^14.2.35",
