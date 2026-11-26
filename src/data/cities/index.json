@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-11-26T04:20:16.322Z",
+  "cities": [
+    {
+      "slug": "london",
+      "name": "London",
+      "country": "United Kingdom",
+      "species": 36,
+      "records": 2200653,
+      "bestMonths": [
+        "April",
+        "May",
+        "March"
+      ]
+    },
+    {
+      "slug": "new-york",
+      "name": "New York City",
+      "country": "United States",
+      "species": 34,
+      "records": 4841831,
+      "bestMonths": [
+        "May",
+        "April",
+        "October"
+      ]
+    },
+    {
+      "slug": "san-francisco",
+      "name": "San Francisco",
+      "country": "United States",
+      "species": 36,
+      "records": 1068968,
+      "bestMonths": [
+        "April",
+        "September",
+        "May"
+      ]
+    },
+    {
+      "slug": "berlin",
+      "name": "Berlin",
+      "country": "Germany",
+      "species": 36,
+      "records": 304003,
+      "bestMonths": [
+        "April",
+        "May",
+        "March"
+      ]
+    },
+    {
+      "slug": "paris",
+      "name": "Paris",
+      "country": "France",
+      "species": 36,
+      "records": 235941,
+      "bestMonths": [
+        "April",
+        "May",
+        "June"
+      ]
+    },
+    {
+      "slug": "sydney",
+      "name": "Sydney",
+      "country": "Australia",
+      "species": 36,
+      "records": 954426,
+      "bestMonths": [
+        "October",
+        "September",
+        "November"
+      ]
+    }
+  ]
+}

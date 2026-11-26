@@ -1,0 +1,2806 @@
+{
+  "slug": "berlin",
+  "name": "Berlin",
+  "country": "Germany",
+  "countryCode": "DE",
+  "lat": 52.52,
+  "lon": 13.405,
+  "intro": "A low, green city stitched together by lakes, pine woods and abandoned rail land. Berlin holds more forest inside its boundary than most capitals hold park — and the Spree connects it all.",
+  "stats": {
+    "species": 36,
+    "records": 304003,
+    "parks": 6
+  },
+  "bestMonths": [
+    "April",
+    "May",
+    "March"
+  ],
+  "months": [
+    {
+      "name": "January",
+      "short": "Jan",
+      "slug": "january",
+      "topSpecies": [
+        "phalacrocorax-carbo",
+        "pica-pica",
+        "cyanistes-caeruleus",
+        "parus-major",
+        "sitta-europaea",
+        "columba-livia",
+        "garrulus-glandarius",
+        "dendrocopos-major",
+        "corvus-cornix",
+        "passer-domesticus",
+        "columba-palumbus",
+        "anas-platyrhynchos"
+      ]
+    },
+    {
+      "name": "February",
+      "short": "Feb",
+      "slug": "february",
+      "topSpecies": [
+        "phalacrocorax-carbo",
+        "parus-major",
+        "cyanistes-caeruleus",
+        "corvus-cornix",
+        "pica-pica",
+        "dendrocopos-major",
+        "sciurus-vulgaris",
+        "sitta-europaea",
+        "garrulus-glandarius",
+        "fulica-atra",
+        "columba-palumbus",
+        "anas-platyrhynchos"
+      ]
+    },
+    {
+      "name": "March",
+      "short": "Mar",
+      "slug": "march",
+      "topSpecies": [
+        "corvus-cornix",
+        "cyanistes-caeruleus",
+        "parus-major",
+        "phalacrocorax-carbo",
+        "sitta-europaea",
+        "dendrocopos-major",
+        "pica-pica",
+        "sciurus-vulgaris",
+        "erithacus-rubecula",
+        "garrulus-glandarius",
+        "fringilla-coelebs",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "name": "April",
+      "short": "Apr",
+      "slug": "april",
+      "topSpecies": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major",
+        "turdus-merula",
+        "cyanistes-caeruleus",
+        "anas-platyrhynchos",
+        "erithacus-rubecula",
+        "sturnus-vulgaris",
+        "fulica-atra",
+        "garrulus-glandarius",
+        "fringilla-coelebs",
+        "pica-pica"
+      ]
+    },
+    {
+      "name": "May",
+      "short": "May",
+      "slug": "may",
+      "topSpecies": [
+        "passer-domesticus",
+        "turdus-merula",
+        "corvus-cornix",
+        "sturnus-vulgaris",
+        "dendrocopos-major",
+        "ardea-cinerea",
+        "columba-livia",
+        "pica-pica",
+        "anas-platyrhynchos",
+        "columba-palumbus",
+        "phalacrocorax-carbo",
+        "fulica-atra"
+      ]
+    },
+    {
+      "name": "June",
+      "short": "Jun",
+      "slug": "june",
+      "topSpecies": [
+        "harmonia-axyridis",
+        "apis-mellifera",
+        "coccinella-septempunctata",
+        "corvus-cornix",
+        "ailanthus-altissima",
+        "passer-domesticus",
+        "bombus-pascuorum",
+        "columba-livia",
+        "columba-palumbus",
+        "turdus-merula",
+        "ardea-cinerea",
+        "pyrrhocoris-apterus"
+      ]
+    },
+    {
+      "name": "July",
+      "short": "Jul",
+      "slug": "july",
+      "topSpecies": [
+        "ailanthus-altissima",
+        "berteroa-incana",
+        "corvus-cornix",
+        "bombus-pascuorum",
+        "vulpes-vulpes",
+        "coccinella-septempunctata",
+        "columba-livia",
+        "pyrrhocoris-apterus",
+        "passer-domesticus",
+        "phalacrocorax-carbo",
+        "columba-palumbus",
+        "ardea-cinerea"
+      ]
+    },
+    {
+      "name": "August",
+      "short": "Aug",
+      "slug": "august",
+      "topSpecies": [
+        "mantis-religiosa",
+        "pyrrhocoris-apterus",
+        "bombus-pascuorum",
+        "columba-livia",
+        "ailanthus-altissima",
+        "corvus-cornix",
+        "coccinella-septempunctata",
+        "apis-mellifera",
+        "vulpes-vulpes",
+        "berteroa-incana",
+        "humulus-lupulus",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "name": "September",
+      "short": "Sep",
+      "slug": "september",
+      "topSpecies": [
+        "humulus-lupulus",
+        "columba-livia",
+        "corvus-cornix",
+        "pica-pica",
+        "parus-major",
+        "garrulus-glandarius",
+        "ailanthus-altissima",
+        "columba-palumbus",
+        "mantis-religiosa",
+        "phalacrocorax-carbo",
+        "cyanistes-caeruleus",
+        "sciurus-vulgaris"
+      ]
+    },
+    {
+      "name": "October",
+      "short": "Oct",
+      "slug": "october",
+      "topSpecies": [
+        "corvus-cornix",
+        "phalacrocorax-carbo",
+        "columba-livia",
+        "pica-pica",
+        "parus-major",
+        "garrulus-glandarius",
+        "vulpes-vulpes",
+        "ailanthus-altissima",
+        "cyanistes-caeruleus",
+        "erithacus-rubecula",
+        "ardea-cinerea",
+        "anas-platyrhynchos"
+      ]
+    },
+    {
+      "name": "November",
+      "short": "Nov",
+      "slug": "november",
+      "topSpecies": [
+        "phalacrocorax-carbo",
+        "corvus-cornix",
+        "parus-major",
+        "garrulus-glandarius",
+        "pica-pica",
+        "columba-livia",
+        "cyanistes-caeruleus",
+        "erithacus-rubecula",
+        "dendrocopos-major",
+        "sitta-europaea",
+        "anas-platyrhynchos",
+        "vulpes-vulpes"
+      ]
+    },
+    {
+      "name": "December",
+      "short": "Dec",
+      "slug": "december",
+      "topSpecies": [
+        "phalacrocorax-carbo",
+        "parus-major",
+        "cyanistes-caeruleus",
+        "corvus-cornix",
+        "columba-livia",
+        "pica-pica",
+        "garrulus-glandarius",
+        "sitta-europaea",
+        "dendrocopos-major",
+        "anas-platyrhynchos",
+        "ardea-cinerea",
+        "columba-palumbus"
+      ]
+    }
+  ],
+  "species": [
+    {
+      "slug": "corvus-cornix",
+      "scientificName": "Corvus cornix",
+      "commonName": "Hooded Crow",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Corvidae",
+      "genus": "Corvus",
+      "summary": "The hooded crow (Corvus cornix) (also called hoodie) is a Eurasian bird species in the Corvus genus. Widely distributed, it is also known locally as Scotch crow and Danish crow . In Ireland it is called caróg liath or grey crow , just as in the Slavic languages and in Danish. In German it is called \"mist crow\" (\"Nebelkrähe\"). Found across Northern, Eastern, and Southeastern Europe, as well as parts of the Middle East, it is an ashy...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Corvus cornix",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/338022114/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/338022114/large.jpg",
+        "attribution": "(c) Полина Полежанкина, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/338022114/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/338022114/large.jpg",
+          "attribution": "(c) Полина Полежанкина, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/105292355/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/105292355/large.jpg",
+          "attribution": "(c) Людмила Алимова, some rights reserved (CC BY), uploaded by Людмила Алимова",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        66,
+        67,
+        95,
+        100,
+        92,
+        72,
+        63,
+        56,
+        65,
+        67,
+        58,
+        49
+      ],
+      "records": 30066,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "garrulus-glandarius",
+        "pica-pica",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "slug": "columba-palumbus",
+      "scientificName": "Columba palumbus",
+      "commonName": "Common Wood-Pigeon",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Columbiformes",
+      "family": "Columbidae",
+      "genus": "Columba",
+      "summary": "The common wood pigeon (Columba palumbus) is a large species in the dove and pigeon family. It belongs to the Columba genus and, like all pigeons and doves, belongs to the family Columbidae. It is locally known in southeast England as the \" culver \"; This name has given rise to several areas known for keeping pigeons to be named after it, such as Culver Down.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Columba palumbus",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/732150944/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/732150944/large.jpg",
+        "attribution": "(c) Juan Rodríguez, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/732150944/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/732150944/large.jpg",
+          "attribution": "(c) Juan Rodríguez, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/152647880/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/152647880/large.jpg",
+          "attribution": "(c) Alexis Lours, some rights reserved (CC BY), uploaded by Alexis Lours",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        59,
+        59,
+        83,
+        100,
+        90,
+        65,
+        45,
+        46,
+        48,
+        40,
+        37,
+        39
+      ],
+      "records": 21450,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "columba-livia",
+        "corvus-cornix",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "parus-major",
+      "scientificName": "Parus major",
+      "commonName": "Great Tit",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Paridae",
+      "genus": "Parus",
+      "summary": "The great tit (Parus major) is a passerine bird in the tit family Paridae. It is a widespread and common species throughout Europe, the Middle East, Central and Northern Asia, and parts of North Africa where it is generally resident in any sort of woodland; most great tits do not migrate except in extremely harsh winters. Until 2005 this species was lumped with numerous other subspecies. DNA studies have shown these other subspecies to be distinctive...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Parus major",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/463532688/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/463532688/large.jpeg",
+        "attribution": "(c) SteveM4560, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/463532688/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/463532688/large.jpeg",
+          "attribution": "(c) SteveM4560, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/248486891/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/248486891/large.jpg",
+          "attribution": "(c) William Stephens, some rights reserved (CC BY), uploaded by William Stephens",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        82,
+        76,
+        93,
+        100,
+        83,
+        48,
+        34,
+        39,
+        51,
+        60,
+        59,
+        55
+      ],
+      "records": 20174,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "cyanistes-caeruleus",
+        "corvus-cornix",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "slug": "turdus-merula",
+      "scientificName": "Turdus merula",
+      "commonName": "Eurasian Blackbird",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Turdidae",
+      "genus": "Turdus",
+      "summary": "The common blackbird (Turdus merula) is a species of true thrush. It is also called Eurasian blackbird (especially in North America, to distinguish it from the unrelated New World blackbirds), or simply blackbird where this does not lead to confusion with a similar-looking local species. It breeds in Europe, Asia, and North Africa, and has been introduced to Australia and New Zealand. It has a number of subspecies across its large range; a few of the...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Turdus merula",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/356885346/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/356885346/large.jpg",
+        "attribution": "(c) Luiz Lapa, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/356885346/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/356885346/large.jpg",
+          "attribution": "(c) Luiz Lapa, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/31623395/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/31623395/large.jpeg",
+          "attribution": "(c) Alexis Tinker-Tsavalas, some rights reserved (CC BY), uploaded by Alexis Tinker-Tsavalas",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/186757250/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/186757250/large.jpeg",
+          "attribution": "(c) Codrin Bucur, some rights reserved (CC BY), uploaded by Codrin Bucur",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        57,
+        55,
+        78,
+        100,
+        96,
+        64,
+        36,
+        21,
+        26,
+        31,
+        34,
+        33
+      ],
+      "records": 19638,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "passer-domesticus",
+      "scientificName": "Passer domesticus",
+      "commonName": "House Sparrow",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Passeridae",
+      "genus": "Passer",
+      "summary": "The house sparrow (Passer domesticus) is a bird of the sparrow family Passeridae, found in most parts of the world. A small bird, it has a typical length of 16 cm (6.3 in) and a mass of 24–39.5 g (0.85–1.39 oz). Females and young birds are coloured pale brown and grey, and males have brighter black, white, and brown markings. One of about 25 species in the genus Passer , the house sparrow is native to most of Europe, the Mediterranean Basin,...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Passer domesticus",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/212832926/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/212832926/large.jpeg",
+        "attribution": "(c) carnifex, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/212832926/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/212832926/large.jpeg",
+          "attribution": "(c) carnifex, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/136543105/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/136543105/large.jpeg",
+          "attribution": "(c) Esteban Poveda, some rights reserved (CC BY), uploaded by Esteban Poveda",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/452209461/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/452209461/large.jpg",
+          "attribution": "(c) \nAlexis Lours, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        62,
+        53,
+        72,
+        89,
+        100,
+        71,
+        53,
+        41,
+        42,
+        45,
+        38,
+        34
+      ],
+      "records": 17434,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "treptower-park"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "cyanistes-caeruleus",
+      "scientificName": "Cyanistes caeruleus",
+      "commonName": "Eurasian Blue Tit",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Paridae",
+      "genus": "Cyanistes",
+      "summary": "The Eurasian blue tit (Cyanistes caeruleus) is a small passerine bird in the tit family Paridae. It is easily recognisable by its blue and yellow plumage and small size.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Cyanistes caeruleus",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/265718104/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/265718104/large.jpeg",
+        "attribution": "(c) Thorsten Hackbarth, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/265718104/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/265718104/large.jpeg",
+          "attribution": "(c) Thorsten Hackbarth, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/405357242/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/405357242/large.jpg",
+          "attribution": "(c) Bengt Nyman, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/405357261/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/405357261/large.jpg",
+          "attribution": "(c) pete beard, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        85,
+        76,
+        96,
+        100,
+        80,
+        45,
+        29,
+        39,
+        47,
+        50,
+        54,
+        53
+      ],
+      "records": 16535,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "parus-major",
+        "corvus-cornix",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "slug": "anas-platyrhynchos",
+      "scientificName": "Anas platyrhynchos",
+      "commonName": "Mallard",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Anseriformes",
+      "family": "Anatidae",
+      "genus": "Anas",
+      "summary": "The mallard (/ˈmælɑːrd/ or /ˈmælərd/) (Anas platyrhynchos) is a dabbling duck that breeds throughout the temperate and subtropical Americas, Eurasia, and North Africa and has been introduced to New Zealand, Australia, Peru, Brazil, Uruguay, Argentina, Chile, the Falkland Islands, and South Africa. This duck belongs to the subfamily Anatinae of the waterfowl family Anatidae. The male birds (drakes) have a glossy green head and are grey on wings and belly while the females (hens or ducks)...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Anas platyrhynchos",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/32774133/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/32774133/large.jpeg",
+        "attribution": "no rights reserved",
+        "license": "cc0"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/32774133/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/32774133/large.jpeg",
+          "attribution": "no rights reserved",
+          "license": "cc0"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/45796333/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/45796333/large.jpeg",
+          "attribution": "(c) Ron Pasieczna, some rights reserved (CC BY), uploaded by Ron Pasieczna",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        61,
+        59,
+        81,
+        100,
+        94,
+        53,
+        41,
+        38,
+        39,
+        46,
+        47,
+        43
+      ],
+      "records": 14284,
+      "parks": [
+        "tiergarten",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "sturnus-vulgaris",
+      "scientificName": "Sturnus vulgaris",
+      "commonName": "European Starling",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Sturnidae",
+      "genus": "Sturnus",
+      "summary": "Sturnus vulgaris is a bird in the family Sturnidae, recorded in Berlin throughout the year.",
+      "wikipediaUrl": "",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/129167575/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/129167575/large.jpeg",
+        "attribution": "(c) Whitney Mattila, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/129167575/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/129167575/large.jpeg",
+          "attribution": "(c) Whitney Mattila, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/365984069/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/365984069/large.jpg",
+          "attribution": "(c) Shiva Shenoy, some rights reserved (CC BY), uploaded by Shiva Shenoy",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/488854941/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/488854941/large.jpg",
+          "attribution": "(c) Timothy Lindsey, some rights reserved (CC BY), uploaded by Timothy Lindsey",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        41,
+        43,
+        76,
+        99,
+        100,
+        44,
+        19,
+        21,
+        30,
+        35,
+        21,
+        19
+      ],
+      "records": 12197,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "erithacus-rubecula",
+      "scientificName": "Erithacus rubecula",
+      "commonName": "European Robin",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Muscicapidae",
+      "genus": "Erithacus",
+      "summary": "The European robin (Erithacus rubecula), known simply as the robin or robin redbreast in the British Isles, is a small insectivorous passerine bird, specifically a chat, that was formerly classified as a member of the thrush family (Turdidae) but is now considered to be an Old World flycatcher. About 12.5–14.0 cm (5.0–5.5 inch) in length, the male and female are similar in colouration, with an orange breast and face lined with grey, brown upperparts and a whitish belly....",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Erithacus rubecula",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/30475942/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/30475942/large.jpeg",
+        "attribution": "(c) Alexis Tinker-Tsavalas, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/30475942/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/30475942/large.jpeg",
+          "attribution": "(c) Alexis Tinker-Tsavalas, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/591732718/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/591732718/large.jpg",
+          "attribution": "(c) Arjan Haverkamp, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        56,
+        45,
+        90,
+        100,
+        74,
+        50,
+        30,
+        25,
+        32,
+        50,
+        53,
+        37
+      ],
+      "records": 11972,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "dendrocopos-major",
+      "scientificName": "Dendrocopos major",
+      "commonName": "Great Spotted Woodpecker",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Piciformes",
+      "family": "Picidae",
+      "genus": "Dendrocopos",
+      "summary": "The great spotted woodpecker (Dendrocopos major) is a medium-sized woodpecker with pied black and white plumage and a red patch on the lower belly. Males and young birds also have red markings on the neck or head. This species is found across Eurasia and parts of North Africa. Across most of its range it is resident, but in the north some will migrate if the conifer cone crop fails. Some individuals have a tendency to wander,...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Dendrocopos major",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28347741/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/28347741/large.jpeg",
+        "attribution": "(c) Вячеслав Юсупов, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28347741/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/28347741/large.jpeg",
+          "attribution": "(c) Вячеслав Юсупов, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/11783387/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/11783387/large.jpg",
+          "attribution": "(c) Paolo Zucca, some rights reserved (CC BY), uploaded by Paolo Zucca",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        81,
+        70,
+        95,
+        91,
+        100,
+        54,
+        39,
+        45,
+        44,
+        44,
+        51,
+        47
+      ],
+      "records": 11720,
+      "parks": [
+        "tempelhofer-feld",
+        "grunewald",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "ardea-cinerea",
+      "scientificName": "Ardea cinerea",
+      "commonName": "Grey Heron",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Pelecaniformes",
+      "family": "Ardeidae",
+      "genus": "Ardea",
+      "summary": "The grey heron (Ardea cinerea) is a long-legged predatory wading bird of the heron family, Ardeidae, native throughout temperate Europe and Asia and also parts of Africa. It is resident in much of its range, but some populations from the more northern parts migrate southwards in autumn. A bird of wetland areas, it can be seen around lakes, rivers, ponds, marshes and on the sea coast. It feeds mostly on aquatic creatures which it catches after...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Ardea cinerea",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/73516715/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/73516715/large.jpg",
+        "attribution": "(c) Frank Sengpiel, some rights reserved (CC BY), uploaded by Frank Sengpiel",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/73516715/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/73516715/large.jpg",
+          "attribution": "(c) Frank Sengpiel, some rights reserved (CC BY), uploaded by Frank Sengpiel",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        58,
+        43,
+        67,
+        87,
+        100,
+        64,
+        46,
+        47,
+        47,
+        49,
+        48,
+        42
+      ],
+      "records": 10735,
+      "parks": [
+        "tiergarten",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "fulica-atra",
+      "scientificName": "Fulica atra",
+      "commonName": "Eurasian Coot",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Gruiformes",
+      "family": "Rallidae",
+      "genus": "Fulica",
+      "summary": "The Eurasian coot (Fulica atra), also known as coot , is a member of the rail and crake bird family, the Rallidae. The scientific name is from Latin; Fulica is \"coot\", and atra is \"black\". It is found in Europe, Asia, Australia and parts of Africa. The Australian subspecies is known as the Australian coot .",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Fulica atra",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/524130502/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/524130502/large.jpg",
+        "attribution": "(c) Alexis Lours, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/524130502/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/524130502/large.jpg",
+          "attribution": "(c) Alexis Lours, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        58,
+        67,
+        89,
+        100,
+        95,
+        62,
+        44,
+        42,
+        42,
+        45,
+        44,
+        41
+      ],
+      "records": 10310,
+      "parks": [
+        "grunewald",
+        "treptower-park",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "garrulus-glandarius",
+      "scientificName": "Garrulus glandarius",
+      "commonName": "Eurasian Jay",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Corvidae",
+      "genus": "Garrulus",
+      "summary": "The Eurasian jay (Garrulus glandarius) is a species of bird occurring over a vast region from Western and north-west Africa to the Indian Subcontinent and further to the eastern seaboard of Asia and down into south-east Asia. Across its vast range, several very distinct racial forms have evolved to look very different from each other, especially when forms at the extremes of its range are compared.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Garrulus glandarius",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/492663943/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/492663943/large.jpeg",
+        "attribution": "(c) Helen Bovill, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/492663943/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/492663943/large.jpeg",
+          "attribution": "(c) Helen Bovill, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        85,
+        68,
+        91,
+        100,
+        75,
+        39,
+        20,
+        32,
+        54,
+        64,
+        64,
+        52
+      ],
+      "records": 9275,
+      "parks": [],
+      "similar": [
+        "corvus-cornix",
+        "pica-pica",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "slug": "columba-livia",
+      "scientificName": "Columba livia",
+      "commonName": "Rock Pigeon",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Columbiformes",
+      "family": "Columbidae",
+      "genus": "Columba",
+      "summary": "The rock dove or rock pigeon (/ˈpɪdʒ.ən/ also /ˈpɪdʒ.ɪn/; Columba livia) is a member of the bird family Columbidae (doves and pigeons).:624 In common usage, this bird is often simply referred to as the \"pigeon\".",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Columba livia",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/131366491/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/131366491/large.jpeg",
+        "attribution": "(c) Tyler Bishop, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/131366491/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/131366491/large.jpeg",
+          "attribution": "(c) Tyler Bishop, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/66637915/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/66637915/large.jpeg",
+          "attribution": "(c) Andrew Bazdyrev, some rights reserved (CC BY), uploaded by Andrew Bazdyrev",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/95506387/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/95506387/large.jpeg",
+          "attribution": "(c) Christoph Moning, some rights reserved (CC BY), uploaded by Christoph Moning",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "introduced",
+        "place": "Germany"
+      },
+      "seasonality": [
+        86,
+        61,
+        80,
+        88,
+        100,
+        75,
+        63,
+        70,
+        81,
+        72,
+        62,
+        55
+      ],
+      "records": 9196,
+      "parks": [
+        "tempelhofer-feld"
+      ],
+      "similar": [
+        "columba-palumbus",
+        "corvus-cornix",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "fringilla-coelebs",
+      "scientificName": "Fringilla coelebs",
+      "commonName": "Common Chaffinch",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Fringillidae",
+      "genus": "Fringilla",
+      "summary": "The common chaffinch (Fringilla coelebs), usually known simply as the chaffinch , is a common and widespread small passerine bird in the finch family. The male is brightly coloured with a blue-grey cap and rust-red underparts. The female is much duller in colouring, but both sexes have two contrasting white wing bars and white sides to the tail. The male bird has a strong voice and sings from exposed perches to attract a mate.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Fringilla coelebs",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/352779229/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/352779229/large.jpg",
+        "attribution": "(c) Saskia Kollegger, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/352779229/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/352779229/large.jpg",
+          "attribution": "(c) Saskia Kollegger, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112941859/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/112941859/large.jpg",
+          "attribution": "(c) William Stephens, some rights reserved (CC BY), uploaded by William Stephens",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/136408487/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/136408487/large.jpg",
+          "attribution": "(c) Donald Davesne, some rights reserved (CC BY), uploaded by Donald Davesne",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        50,
+        39,
+        91,
+        100,
+        88,
+        58,
+        24,
+        18,
+        23,
+        32,
+        30,
+        26
+      ],
+      "records": 8989,
+      "parks": [
+        "tiergarten",
+        "tempelhofer-feld",
+        "grunewald",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "pica-pica",
+      "scientificName": "Pica pica",
+      "commonName": "Eurasian Magpie",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Corvidae",
+      "genus": "Pica",
+      "summary": "The Eurasian magpie or common magpie (Pica pica) is a resident breeding bird throughout the northern part of the Eurasian continent. It is one of several birds in the crow family designated magpies, and belongs to the Holarctic radiation of \"monochrome\" magpies. In Europe, \"magpie\" is used by English speakers as a synonym for the European magpie: the only other magpie in Europe is the Iberian magpie (Cyanopica cooki), which is limited to the Iberian Peninsula.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Eurasian_magpie",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/199815492/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/199815492/large.jpeg",
+        "attribution": "(c) bitsnbirds, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/199815492/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/199815492/large.jpeg",
+          "attribution": "(c) bitsnbirds, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        91,
+        76,
+        98,
+        97,
+        100,
+        58,
+        39,
+        42,
+        61,
+        71,
+        63,
+        54
+      ],
+      "records": 8762,
+      "parks": [
+        "tempelhofer-feld"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "garrulus-glandarius",
+        "columba-palumbus"
+      ]
+    },
+    {
+      "slug": "phalacrocorax-carbo",
+      "scientificName": "Phalacrocorax carbo",
+      "commonName": "Great Cormorant",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Suliformes",
+      "family": "Phalacrocoracidae",
+      "genus": "Phalacrocorax",
+      "summary": "The great cormorant (Phalacrocorax carbo), known as the great black cormorant across the Northern Hemisphere, the black cormorant in Australia, the large cormorant in India and the black shag further south in New Zealand, is a widespread member of the cormorant family of seabirds. The genus name is Latinised Ancient Greek, from φαλακρός (phalakros , \"bald\") and κόραξ (korax , \"raven\"), and carbo is Latin for \"charcoal\".",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Phalacrocorax carbo",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/311361326/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/311361326/large.jpeg",
+        "attribution": "(c) Bartosz Czołczyński, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/311361326/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/311361326/large.jpeg",
+          "attribution": "(c) Bartosz Czołczyński, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/132916240/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/132916240/large.jpg",
+          "attribution": "(c) Frank Vassen, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        98,
+        95,
+        100,
+        89,
+        98,
+        62,
+        55,
+        48,
+        53,
+        75,
+        80,
+        71
+      ],
+      "records": 8040,
+      "parks": [
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "sitta-europaea",
+      "scientificName": "Sitta europaea",
+      "commonName": "Eurasian Nuthatch",
+      "group": "Birds",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Aves",
+      "order": "Passeriformes",
+      "family": "Sittidae",
+      "genus": "Sitta",
+      "summary": "The Eurasian nuthatch or wood nuthatch (Sitta europaea) is a small passerine bird found throughout temperate Asia and in Europe, where its name is the nuthatch . Like other nuthatches, it is a short-tailed bird with a long bill, blue-grey upperparts and a black eye-stripe. It is a vocal bird with a repeated loud dwip call. There are more than 20 subspecies in three main groups; birds in the west of the range have orange-buff underparts and...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Sitta europaea",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/98789726/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/98789726/large.jpg",
+        "attribution": "(c) Frank Vassen, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/98789726/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/98789726/large.jpg",
+          "attribution": "(c) Frank Vassen, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/98789955/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/98789955/large.jpg",
+          "attribution": "(c) Bengt Nyman, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/340557194/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/340557194/large.jpg",
+          "attribution": "(c) \nFrank Vassen, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        91,
+        70,
+        100,
+        84,
+        64,
+        38,
+        33,
+        41,
+        43,
+        46,
+        53,
+        50
+      ],
+      "records": 7551,
+      "parks": [
+        "tiergarten",
+        "grunewald",
+        "treptower-park",
+        "pfaueninsel",
+        "mueggelsee"
+      ],
+      "similar": [
+        "corvus-cornix",
+        "columba-palumbus",
+        "parus-major"
+      ]
+    },
+    {
+      "slug": "sciurus-vulgaris",
+      "scientificName": "Sciurus vulgaris",
+      "commonName": "Eurasian Red Squirrel",
+      "group": "Mammals",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Mammalia",
+      "order": "Rodentia",
+      "family": "Sciuridae",
+      "genus": "Sciurus",
+      "summary": "The red squirrel or Eurasian red squirrel (Sciurus vulgaris) is a species of tree squirrel in the genus Sciurus common throughout Eurasia. The red squirrel is an arboreal, omnivorous rodent.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Sciurus vulgaris",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/189057259/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/189057259/large.jpeg",
+        "attribution": "(c) carnifex, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/189057259/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/189057259/large.jpeg",
+          "attribution": "(c) carnifex, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/178305326/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/178305326/large.jpg",
+          "attribution": "(c) Blondinrikard Fröberg, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9638767/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/9638767/large.jpeg",
+          "attribution": "(c) Natalya Ivanova, some rights reserved (CC BY), uploaded by Natalya Ivanova",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        36,
+        74,
+        100,
+        79,
+        56,
+        38,
+        34,
+        50,
+        51,
+        46,
+        31,
+        30
+      ],
+      "records": 6654,
+      "parks": [],
+      "similar": [
+        "vulpes-vulpes"
+      ]
+    },
+    {
+      "slug": "chelidonium-majus",
+      "scientificName": "Chelidonium majus",
+      "commonName": "Greater celandine",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Ranunculales",
+      "family": "Papaveraceae",
+      "genus": "Chelidonium",
+      "summary": "Chelidonium majus , (commonly known as greater celandine or tetterwort , (although tetterwort also refers to Sanguinaria canadensis), nipplewort , or swallowwort,) is a herbaceous perennial plant, one of two species in the genus Chelidonium . It is native to Europe and western Asia and introduced widely in North America.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Chelidonium majus",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/751333498/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/751333498/large.jpg",
+        "attribution": "(c) zebedeugalinha, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/751333498/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/751333498/large.jpg",
+          "attribution": "(c) zebedeugalinha, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/161132349/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/161132349/large.jpg",
+          "attribution": "(c) Георгий Виноградов (Georgy Vinogradov), some rights reserved (CC BY), uploaded by Георгий Виноградов (Georgy Vinogradov)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/621213081/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/621213081/large.jpg",
+          "attribution": "no rights reserved, uploaded by Piermario Maculan",
+          "license": "cc0"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        6,
+        4,
+        11,
+        68,
+        100,
+        21,
+        12,
+        8,
+        9,
+        12,
+        8,
+        4
+      ],
+      "records": 4323,
+      "parks": [],
+      "similar": [
+        "alliaria-petiolata",
+        "ailanthus-altissima",
+        "urtica-dioica"
+      ]
+    },
+    {
+      "slug": "harmonia-axyridis",
+      "scientificName": "Harmonia axyridis",
+      "commonName": "Asian Lady Beetle",
+      "group": "Insects",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Insecta",
+      "order": "Coleoptera",
+      "family": "Coccinellidae",
+      "genus": "Harmonia",
+      "summary": "Harmonia axyridis , most commonly known as the harlequin , multicolored Asian , or simply Asian ladybeetle , is a large coccinellid beetle. This is one of the most variable species in the world, with an exceptionally wide range of color forms. It is native to eastern Asia, but has been artificially introduced to North America and Europe to control aphids and scale insects. It is now common, well known, and spreading in those regions, and has also established in...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Harmonia axyridis",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/82618589/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/82618589/large.jpeg",
+        "attribution": "(c) Jacqui Geux, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/82618589/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/82618589/large.jpeg",
+          "attribution": "(c) Jacqui Geux, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "introduced",
+        "place": "Germany"
+      },
+      "seasonality": [
+        3,
+        4,
+        9,
+        24,
+        43,
+        100,
+        29,
+        24,
+        23,
+        40,
+        8,
+        2
+      ],
+      "records": 4165,
+      "parks": [],
+      "similar": [
+        "coccinella-septempunctata",
+        "apis-mellifera",
+        "mantis-religiosa"
+      ]
+    },
+    {
+      "slug": "apis-mellifera",
+      "scientificName": "Apis mellifera",
+      "commonName": "Western Honey Bee",
+      "group": "Insects",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Insecta",
+      "order": "Hymenoptera",
+      "family": "Apidae",
+      "genus": "Apis",
+      "summary": "The western honey bee or European honey bee (Apis mellifera) is the most common of the 7–12 species of honey bee worldwide. The genus name Apis is Latin for \"bee\", and mellifera is the Latin for \"honey-bearing\", referring to the species' production of honey for the winter.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Apis mellifera",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/217394043/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/217394043/large.jpeg",
+        "attribution": "no rights reserved",
+        "license": "cc0"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/217394043/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/217394043/large.jpeg",
+          "attribution": "no rights reserved",
+          "license": "cc0"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        0,
+        6,
+        19,
+        51,
+        50,
+        100,
+        44,
+        61,
+        21,
+        11,
+        1,
+        0
+      ],
+      "records": 4140,
+      "parks": [],
+      "similar": [
+        "bombus-pascuorum",
+        "harmonia-axyridis",
+        "mantis-religiosa"
+      ]
+    },
+    {
+      "slug": "mantis-religiosa",
+      "scientificName": "Mantis religiosa",
+      "commonName": "European Mantis",
+      "group": "Insects",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Insecta",
+      "order": "Mantodea",
+      "family": "Mantidae",
+      "genus": "Mantis",
+      "summary": "The European mantis or Mantis religiosa is a large hemimetabolic insect in the family of the Mantidae (‘mantids’), which is the largest family of the order Mantodea (mantises). Their common name praying mantis is derived from the distinctive posture of the first pair of legs that can be observed in animals in repose. It resembles a praying attitude. Both males and females have elongated bodies with two pair of wings. The most striking features that all...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Mantis religiosa",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/443658457/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/443658457/large.jpeg",
+        "attribution": "(c) Ram Dayal Vaishnav, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/443658457/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/443658457/large.jpeg",
+          "attribution": "(c) Ram Dayal Vaishnav, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        5,
+        100,
+        58,
+        13,
+        0,
+        0
+      ],
+      "records": 3750,
+      "parks": [],
+      "similar": [
+        "harmonia-axyridis",
+        "apis-mellifera",
+        "pyrrhocoris-apterus"
+      ]
+    },
+    {
+      "slug": "alliaria-petiolata",
+      "scientificName": "Alliaria petiolata",
+      "commonName": "garlic mustard",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Brassicales",
+      "family": "Brassicaceae",
+      "genus": "Alliaria",
+      "summary": "Alliaria petiolata is a biennial flowering plant in the Mustard family, Brassicaceae. It is native to Europe, western and central Asia, and northwestern Africa, from Morocco, Iberia and the British Isles, north to northern Scandinavia, and east to northern Pakistan and western China (Xinjiang).",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Alliaria petiolata",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/71014622/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/71014622/large.jpeg",
+        "attribution": "no rights reserved",
+        "license": "cc0"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/71014622/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/71014622/large.jpeg",
+          "attribution": "no rights reserved",
+          "license": "cc0"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/409813556/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/409813556/large.jpeg",
+          "attribution": "(c) Joss Carr, some rights reserved (CC BY), uploaded by Joss Carr",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        1,
+        1,
+        6,
+        100,
+        65,
+        7,
+        3,
+        2,
+        2,
+        2,
+        1,
+        0
+      ],
+      "records": 3718,
+      "parks": [],
+      "similar": [
+        "berteroa-incana",
+        "chelidonium-majus",
+        "ailanthus-altissima"
+      ]
+    },
+    {
+      "slug": "pyrrhocoris-apterus",
+      "scientificName": "Pyrrhocoris apterus",
+      "commonName": "European Firebug",
+      "group": "Insects",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Insecta",
+      "order": "Hemiptera",
+      "family": "Pyrrhocoridae",
+      "genus": "Pyrrhocoris",
+      "summary": "The firebug , Pyrrhocoris apterus , is a common insect of the family Pyrrhocoridae. Easily recognizable due to its striking red and black coloration, but may be confused with the similarly coloured but unrelated Corizus hyoscyami (cinnamon bug, squash bug) (see comparison). Pyrrhocoris apterus is distributed throughout the Palaearctic from the Atlantic coast of Europe to northwest China. It has also been reported from the USA, Central America and India. It has been reported as recently expanding its...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Pyrrhocoris apterus",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/161944968/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/161944968/large.jpg",
+        "attribution": "(c) avocat, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/161944968/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/161944968/large.jpg",
+          "attribution": "(c) avocat, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/3933546/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/3933546/large.jpg",
+          "attribution": "(c) belgianchocolate, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/422356260/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/422356260/large.jpeg",
+          "attribution": "no rights reserved, uploaded by 0959kedi",
+          "license": "cc0"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        6,
+        15,
+        40,
+        92,
+        57,
+        71,
+        65,
+        100,
+        44,
+        22,
+        8,
+        4
+      ],
+      "records": 3350,
+      "parks": [],
+      "similar": [
+        "harmonia-axyridis",
+        "apis-mellifera",
+        "mantis-religiosa"
+      ]
+    },
+    {
+      "slug": "bombus-pascuorum",
+      "scientificName": "Bombus pascuorum",
+      "commonName": "Common Carder Bumble Bee",
+      "group": "Insects",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Insecta",
+      "order": "Hymenoptera",
+      "family": "Apidae",
+      "genus": "Bombus",
+      "summary": "Bombus pascuorum , the common carder bee , is a species of bumblebee present in most of Europe in a wide variety of habitats such as meadows, pastures, waste ground, ditches and embankments, roads, and field margins, as well as gardens and parks in urban areas and forests and forest edges. It is similar in appearance to Bombus muscorum , and is replacing the species in Northern Britain . ...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Bombus pascuorum",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7430227/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/7430227/large.jpg",
+        "attribution": "(c) richyfourtytwo, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7430227/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/7430227/large.jpg",
+          "attribution": "(c) richyfourtytwo, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/10968015/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/10968015/large.jpeg",
+          "attribution": "(c) Kostas Zontanos, some rights reserved (CC BY), uploaded by Kostas Zontanos",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "native",
+        "place": "Germany"
+      },
+      "seasonality": [
+        0,
+        0,
+        5,
+        47,
+        28,
+        86,
+        79,
+        100,
+        39,
+        13,
+        0,
+        0
+      ],
+      "records": 3093,
+      "parks": [],
+      "similar": [
+        "apis-mellifera",
+        "harmonia-axyridis",
+        "mantis-religiosa"
+      ]
+    },
+    {
+      "slug": "vulpes-vulpes",
+      "scientificName": "Vulpes vulpes",
+      "commonName": "Red Fox",
+      "group": "Mammals",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Mammalia",
+      "order": "Carnivora",
+      "family": "Canidae",
+      "genus": "Vulpes",
+      "summary": "The red fox (Vulpes vulpes) is the largest of the true foxes and one of the most widely distributed members of the order Carnivora, being present across the entire Northern Hemisphere from the Arctic Circle to North Africa, North America and Eurasia. It is listed as least concern by the IUCN. Its range has increased alongside human expansion, having been introduced to Australia, where it is considered harmful to native mammals and bird populations. Due to...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Vulpes vulpes",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/289085807/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/289085807/large.jpg",
+        "attribution": "(c) David Willingham, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/289085807/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/289085807/large.jpg",
+          "attribution": "(c) David Willingham, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        49,
+        55,
+        65,
+        100,
+        96,
+        72,
+        76,
+        61,
+        55,
+        67,
+        56,
+        42
+      ],
+      "records": 2988,
+      "parks": [],
+      "similar": [
+        "sciurus-vulgaris"
+      ]
+    },
+    {
+      "slug": "coccinella-septempunctata",
+      "scientificName": "Coccinella septempunctata",
+      "commonName": "Seven-spotted Lady Beetle",
+      "group": "Insects",
+      "rank": "SPECIES",
+      "kingdom": "Animalia",
+      "className": "Insecta",
+      "order": "Coleoptera",
+      "family": "Coccinellidae",
+      "genus": "Coccinella",
+      "summary": "Coccinella septempunctata , the seven-spot ladybird (or, in North America, seven-spotted ladybug or \"C-7\"), is the most common ladybird in Europe. Its elytra are of a red colour, but punctuated with three black spots each, with one further spot being spread over the junction of the two, making a total of seven spots, from which the species derives both its common and scientific names (from the Latin septem = \"seven\" and punctus = \"spot\").",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Coccinella septempunctata",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/375875537/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/375875537/large.jpg",
+        "attribution": "(c) Victor Heng, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/375875537/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/375875537/large.jpg",
+          "attribution": "(c) Victor Heng, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/220339613/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/220339613/large.jpg",
+          "attribution": "(c) Casey H. Richart, some rights reserved (CC BY), uploaded by Casey H. Richart",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/117983055/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/117983055/large.jpeg",
+          "attribution": "(c) Gianni Del Bufalo bygdb, some rights reserved (CC BY), uploaded by Gianni Del Bufalo bygdb",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        4,
+        10,
+        29,
+        100,
+        68,
+        97,
+        77,
+        71,
+        37,
+        24,
+        7,
+        2
+      ],
+      "records": 2678,
+      "parks": [],
+      "similar": [
+        "harmonia-axyridis",
+        "apis-mellifera",
+        "mantis-religiosa"
+      ]
+    },
+    {
+      "slug": "ailanthus-altissima",
+      "scientificName": "Ailanthus altissima",
+      "commonName": "tree-of-heaven",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Sapindales",
+      "family": "Simaroubaceae",
+      "genus": "Ailanthus",
+      "summary": "Ailanthus altissima (/eɪˈlænθəs ælˈtɪsɪmə/ ay-LAN-thəss al-TIH-sim-ə), commonly known as tree of heaven or ailanthus tree , is a deciduous tree in the quassia family. It is native to northeast, central China, and Taiwan. Unlike other members of the genus Ailanthus , it is found in temperate climates rather than the tropics.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Ailanthus altissima",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/215759282/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/215759282/large.jpeg",
+        "attribution": "(c) John Abrams, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/215759282/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/215759282/large.jpeg",
+          "attribution": "(c) John Abrams, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/74889269/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/74889269/large.jpg",
+          "attribution": "(c) Emily Summerbell, some rights reserved (CC BY), uploaded by Emily Summerbell",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/124882976/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/124882976/large.jpg",
+          "attribution": "(c) Jessica Precht, some rights reserved (CC BY), uploaded by Jessica Precht",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "introduced",
+        "place": "Germany"
+      },
+      "seasonality": [
+        0,
+        0,
+        5,
+        15,
+        100,
+        89,
+        100,
+        78,
+        62,
+        65,
+        8,
+        1
+      ],
+      "records": 2415,
+      "parks": [],
+      "similar": [
+        "chelidonium-majus",
+        "alliaria-petiolata",
+        "urtica-dioica"
+      ]
+    },
+    {
+      "slug": "urtica-dioica",
+      "scientificName": "Urtica dioica",
+      "commonName": "great stinging nettle",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Rosales",
+      "family": "Urticaceae",
+      "genus": "Urtica",
+      "summary": "Urtica dioica , often called common nettle , stinging nettle (although not all plants of this species sting) or nettle leaf , is a herbaceous perennial flowering plant in the family Urticaceae. It is native to Europe, Asia, northern Africa, and western North America, and introduced elsewhere. The species is divided into six subspecies, five of which have many hollow stinging hairs called trichomes on the leaves and stems, which act like hypodermic needles, injecting histamine and other chemicals...",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Urtica dioica",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42203045/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/42203045/large.jpg",
+        "attribution": "no rights reserved",
+        "license": "cc0"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42203045/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/42203045/large.jpg",
+          "attribution": "no rights reserved",
+          "license": "cc0"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/136152034/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/136152034/large.jpg",
+          "attribution": "no rights reserved, uploaded by Kathy Daniel",
+          "license": "cc0"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/3074809/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/3074809/large.jpg",
+          "attribution": "(c) Drepanostoma, some rights reserved (CC BY), uploaded by Drepanostoma",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        8,
+        3,
+        14,
+        100,
+        74,
+        43,
+        43,
+        28,
+        31,
+        36,
+        19,
+        7
+      ],
+      "records": 2405,
+      "parks": [],
+      "similar": [
+        "chelidonium-majus",
+        "alliaria-petiolata",
+        "ailanthus-altissima"
+      ]
+    },
+    {
+      "slug": "berteroa-incana",
+      "scientificName": "Berteroa incana",
+      "commonName": "hoary alyssum",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Brassicales",
+      "family": "Brassicaceae",
+      "genus": "Berteroa",
+      "summary": "Berteroa incana is a species of flowering plant in the mustard family, Brassicaceae. Its common names include hoary alyssum , false hoary madwort , hoary berteroa , and hoary alison . It is native to Eurasia and it has been introduced to western Europe and North America. It is listed as an invasive noxious weed in some areas of United States.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Berteroa incana",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206501027/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/206501027/large.jpeg",
+        "attribution": "(c) Tom Norton, some rights reserved (CC BY), uploaded by Tom Norton",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/206501027/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/206501027/large.jpeg",
+          "attribution": "(c) Tom Norton, some rights reserved (CC BY), uploaded by Tom Norton",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/420375297/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/420375297/large.jpeg",
+          "attribution": "(c) Anders Hastings, some rights reserved (CC BY), uploaded by Anders Hastings",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/8773630/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/8773630/large.jpeg",
+          "attribution": "(c) Joseph D Kurtz, some rights reserved (CC BY), uploaded by Joseph D Kurtz",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": {
+        "means": "introduced",
+        "place": "Berlin"
+      },
+      "seasonality": [
+        2,
+        0,
+        2,
+        13,
+        16,
+        67,
+        100,
+        63,
+        51,
+        45,
+        14,
+        3
+      ],
+      "records": 2197,
+      "parks": [],
+      "similar": [
+        "alliaria-petiolata",
+        "chelidonium-majus",
+        "ailanthus-altissima"
+      ]
+    },
+    {
+      "slug": "xanthoria-parietina",
+      "scientificName": "Xanthoria parietina",
+      "commonName": "Common Sunburst Lichen",
+      "group": "Other wildlife",
+      "rank": "SPECIES",
+      "kingdom": "Fungi",
+      "className": "Lecanoromycetes",
+      "order": "Teloschistales",
+      "family": "Teloschistaceae",
+      "genus": "Xanthoria",
+      "summary": "Xanthoria parietina is a foliose , or leafy, lichen. It has wide distribution, and many common names such as common orange lichen , yellow scale , maritime sunburst lichen and shore lichen . It can be found near the shore on rocks or walls (hence the epithet parietina meaning \"on walls\"), and also on inland rocks, walls, or tree bark. It was chosen as a model organism for genomic sequencing (planned in 2006) by the US Department of Energy Joint",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Xanthoria parietina",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/465322534/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/465322534/large.jpeg",
+        "attribution": "(c) Owen and Carol Fawcett., some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/465322534/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/465322534/large.jpeg",
+          "attribution": "(c) Owen and Carol Fawcett., some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9528557/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/9528557/large.jpg",
+          "attribution": "(c) Donald Hobern, some rights reserved (CC BY)",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        23,
+        20,
+        19,
+        100,
+        15,
+        18,
+        7,
+        8,
+        9,
+        11,
+        11,
+        15
+      ],
+      "records": 2122,
+      "parks": [],
+      "similar": [
+        "protoparmeliopsis-muralis"
+      ]
+    },
+    {
+      "slug": "protoparmeliopsis-muralis",
+      "scientificName": "Protoparmeliopsis muralis",
+      "commonName": "Stonewall Rim Lichen",
+      "group": "Other wildlife",
+      "rank": "SPECIES",
+      "kingdom": "Fungi",
+      "className": "Lecanoromycetes",
+      "order": "Lecanorales",
+      "family": "Lecanoraceae",
+      "genus": "Protoparmeliopsis",
+      "summary": "Lecanora muralis (Protoparmeliopsis muralis) is a waxy looking, pale yellowish green crustose lichen that usually grows in rosettes radiating from a center (placodioid) filled with disc-like yellowish-tan fruiting bodies (apothecia). It grows all over the world. It is extremely variable in its characteristics as a single taxon, and may represent a complex of species. The fruiting body parts have rims of tissue similar to that of the main nonfruiting body (thallus), which is called being lecanorine....",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Lecanora_muralis",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/759714660/medium.jpg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/759714660/large.jpg",
+        "attribution": "(c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/759714660/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/759714660/large.jpg",
+          "attribution": "(c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/287266840/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/287266840/large.jpeg",
+          "attribution": "(c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6036808/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/6036808/large.jpg",
+          "attribution": "no rights reserved, uploaded by Jesse Rorabaugh",
+          "license": "cc0"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        25,
+        23,
+        22,
+        100,
+        19,
+        33,
+        12,
+        9,
+        10,
+        11,
+        13,
+        16
+      ],
+      "records": 2050,
+      "parks": [],
+      "similar": [
+        "xanthoria-parietina"
+      ]
+    },
+    {
+      "slug": "humulus-lupulus",
+      "scientificName": "Humulus lupulus",
+      "commonName": "common hops",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Rosales",
+      "family": "Cannabaceae",
+      "genus": "Humulus",
+      "summary": "Humulus lupulus (common hop or hop) is a species of flowering plant in the Cannabaceae family, native to Europe, western Asia and North America. It is a dioecious, perennial, herbaceous climbing plant which sends up new shoots in early spring and dies back to a cold-hardy rhizome in autumn.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Humulus lupulus",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/218159262/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/218159262/large.jpeg",
+        "attribution": "(c) captainclover, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/218159262/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/218159262/large.jpeg",
+          "attribution": "(c) captainclover, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/74740278/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/74740278/large.jpg",
+          "attribution": "(c) Nikita Lavrenov, some rights reserved (CC BY), uploaded by Nikita Lavrenov",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        2,
+        0,
+        0,
+        43,
+        56,
+        37,
+        27,
+        61,
+        100,
+        41,
+        8,
+        2
+      ],
+      "records": 2037,
+      "parks": [],
+      "similar": [
+        "chelidonium-majus",
+        "alliaria-petiolata",
+        "ailanthus-altissima"
+      ]
+    },
+    {
+      "slug": "lamium-purpureum",
+      "scientificName": "Lamium purpureum",
+      "commonName": "red deadnettle",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Lamiales",
+      "family": "Lamiaceae",
+      "genus": "Lamium",
+      "summary": "Lamium purpureum , known as red dead-nettle , purple dead-nettle , red henbit , purple archangel , or velikdenche , is a herbaceous flowering plant native to Europe and Asia.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Lamium purpureum",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/117838000/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/117838000/large.jpeg",
+        "attribution": "(c) Gabriel Mayrhofer, some rights reserved (CC BY)",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/117838000/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/117838000/large.jpeg",
+          "attribution": "(c) Gabriel Mayrhofer, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/42245692/medium.jpg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/42245692/large.jpg",
+          "attribution": "(c) anonymous, some rights reserved (CC BY)",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/356785446/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/356785446/large.jpeg",
+          "attribution": "(c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        11,
+        8,
+        34,
+        100,
+        21,
+        0,
+        0,
+        0,
+        0,
+        3,
+        8,
+        5
+      ],
+      "records": 1946,
+      "parks": [],
+      "similar": [
+        "chelidonium-majus",
+        "alliaria-petiolata",
+        "ailanthus-altissima"
+      ]
+    },
+    {
+      "slug": "hedera-helix",
+      "scientificName": "Hedera helix",
+      "commonName": "common ivy",
+      "group": "Plants",
+      "rank": "SPECIES",
+      "kingdom": "Plantae",
+      "className": "Magnoliopsida",
+      "order": "Apiales",
+      "family": "Araliaceae",
+      "genus": "Hedera",
+      "summary": "Hedera helix , the common ivy , English ivy , European ivy , or just ivy , is a species of flowering plant in the family Araliaceae, native to most of Europe and western Asia. A rampant, clinging evergreen vine, it is a familiar sight in gardens, waste spaces, on house walls, tree trunks and in wild areas across its native habitat.",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Hedera helix",
+      "photo": {
+        "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/38428455/medium.jpeg",
+        "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/38428455/large.jpeg",
+        "attribution": "(c) Marianna Boi, some rights reserved (CC BY), uploaded by Marianna Boi",
+        "license": "cc-by"
+      },
+      "photos": [
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/38428455/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/38428455/large.jpeg",
+          "attribution": "(c) Marianna Boi, some rights reserved (CC BY), uploaded by Marianna Boi",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23968680/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/23968680/large.jpeg",
+          "attribution": "(c) Gianni Del Bufalo bygdb, some rights reserved (CC BY), uploaded by Gianni Del Bufalo bygdb",
+          "license": "cc-by"
+        },
+        {
+          "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/23968667/medium.jpeg",
+          "large": "https://inaturalist-open-data.s3.amazonaws.com/photos/23968667/large.jpeg",
+          "attribution": "(c) Gianni Del Bufalo bygdb, some rights reserved (CC BY), uploaded by Gianni Del Bufalo bygdb",
+          "license": "cc-by"
+        }
+      ],
+      "establishment": null,
+      "seasonality": [
+        37,
+        25,
+        33,
+        100,
+        33,
+        32,
+        28,
+        31,
+        40,
+        47,
+        25,
+        22
+      ],
+      "records": 1644,
+      "parks": [],
+      "similar": [
+        "chelidonium-majus",
+        "alliaria-petiolata",
+        "ailanthus-altissima"
+      ]
+    }
+  ],
+  "parks": [
+    {
+      "slug": "tiergarten",
+      "name": "Tiergarten",
+      "lat": 52.5145,
+      "lon": 13.3501,
+      "habitat": "Parkland, lake, mature woodland",
+      "blurb": "The great central park of Berlin: broad avenues, a lake and dense old trees, with herons, woodpeckers and wintering goosander.",
+      "species": [
+        {
+          "slug": "corvus-cornix",
+          "count": 3256
+        },
+        {
+          "slug": "passer-domesticus",
+          "count": 2134
+        },
+        {
+          "slug": "turdus-merula",
+          "count": 2033
+        },
+        {
+          "slug": "parus-major",
+          "count": 1931
+        },
+        {
+          "slug": "columba-palumbus",
+          "count": 1766
+        },
+        {
+          "slug": "cyanistes-caeruleus",
+          "count": 1683
+        },
+        {
+          "slug": "anas-platyrhynchos",
+          "count": 1658
+        },
+        {
+          "slug": "erithacus-rubecula",
+          "count": 1450
+        },
+        {
+          "slug": "ardea-cinerea",
+          "count": 1401
+        },
+        {
+          "slug": "sitta-europaea",
+          "count": 1289
+        },
+        {
+          "slug": "fringilla-coelebs",
+          "count": 1245
+        },
+        {
+          "slug": "sturnus-vulgaris",
+          "count": 1185
+        }
+      ]
+    },
+    {
+      "slug": "tempelhofer-feld",
+      "name": "Tempelhofer Feld",
+      "lat": 52.473,
+      "lon": 13.403,
+      "habitat": "Open grassland, pioneer habitat, old runways",
+      "blurb": "A former airport turned into a vast open field — skylarks, wheatears and a surprising suite of dry-grass specialists in the middle of the city.",
+      "species": [
+        {
+          "slug": "corvus-cornix",
+          "count": 2783
+        },
+        {
+          "slug": "columba-palumbus",
+          "count": 2051
+        },
+        {
+          "slug": "passer-domesticus",
+          "count": 2020
+        },
+        {
+          "slug": "turdus-merula",
+          "count": 1977
+        },
+        {
+          "slug": "parus-major",
+          "count": 1930
+        },
+        {
+          "slug": "sturnus-vulgaris",
+          "count": 1762
+        },
+        {
+          "slug": "cyanistes-caeruleus",
+          "count": 1696
+        },
+        {
+          "slug": "columba-livia",
+          "count": 1230
+        },
+        {
+          "slug": "pica-pica",
+          "count": 1188
+        },
+        {
+          "slug": "erithacus-rubecula",
+          "count": 1151
+        },
+        {
+          "slug": "dendrocopos-major",
+          "count": 918
+        },
+        {
+          "slug": "fringilla-coelebs",
+          "count": 867
+        }
+      ]
+    },
+    {
+      "slug": "grunewald",
+      "name": "Grunewald",
+      "lat": 52.468,
+      "lon": 13.225,
+      "habitat": "Pine forest, lakes, heath",
+      "blurb": "Berlin’s largest forest, with sandy paths, quiet lakes and a breeding population of middle spotted woodpeckers.",
+      "species": [
+        {
+          "slug": "parus-major",
+          "count": 1521
+        },
+        {
+          "slug": "turdus-merula",
+          "count": 1301
+        },
+        {
+          "slug": "cyanistes-caeruleus",
+          "count": 1251
+        },
+        {
+          "slug": "erithacus-rubecula",
+          "count": 1238
+        },
+        {
+          "slug": "dendrocopos-major",
+          "count": 1224
+        },
+        {
+          "slug": "columba-palumbus",
+          "count": 1164
+        },
+        {
+          "slug": "corvus-cornix",
+          "count": 1072
+        },
+        {
+          "slug": "anas-platyrhynchos",
+          "count": 1038
+        },
+        {
+          "slug": "sitta-europaea",
+          "count": 926
+        },
+        {
+          "slug": "fulica-atra",
+          "count": 919
+        },
+        {
+          "slug": "fringilla-coelebs",
+          "count": 878
+        },
+        {
+          "slug": "ardea-cinerea",
+          "count": 727
+        }
+      ]
+    },
+    {
+      "slug": "treptower-park",
+      "name": "Treptower Park",
+      "lat": 52.493,
+      "lon": 13.469,
+      "habitat": "Riverbank, mature trees, lawns",
+      "blurb": "A Spree-side park with old plane trees and a riverside promenade — easy access to waterfowl, grebes and riverside warblers.",
+      "species": [
+        {
+          "slug": "anas-platyrhynchos",
+          "count": 447
+        },
+        {
+          "slug": "corvus-cornix",
+          "count": 370
+        },
+        {
+          "slug": "passer-domesticus",
+          "count": 362
+        },
+        {
+          "slug": "columba-palumbus",
+          "count": 351
+        },
+        {
+          "slug": "parus-major",
+          "count": 336
+        },
+        {
+          "slug": "fulica-atra",
+          "count": 321
+        },
+        {
+          "slug": "turdus-merula",
+          "count": 307
+        },
+        {
+          "slug": "phalacrocorax-carbo",
+          "count": 306
+        },
+        {
+          "slug": "cyanistes-caeruleus",
+          "count": 282
+        },
+        {
+          "slug": "ardea-cinerea",
+          "count": 245
+        },
+        {
+          "slug": "sitta-europaea",
+          "count": 227
+        },
+        {
+          "slug": "erithacus-rubecula",
+          "count": 222
+        }
+      ]
+    },
+    {
+      "slug": "pfaueninsel",
+      "name": "Pfaueninsel",
+      "lat": 52.434,
+      "lon": 13.13,
+      "habitat": "Island woodland, meadows, historic park",
+      "blurb": "A small island in the Havel with ancient oaks, free-roaming peacocks and a remarkably quiet bird list.",
+      "species": [
+        {
+          "slug": "anas-platyrhynchos",
+          "count": 94
+        },
+        {
+          "slug": "phalacrocorax-carbo",
+          "count": 92
+        },
+        {
+          "slug": "ardea-cinerea",
+          "count": 80
+        },
+        {
+          "slug": "fringilla-coelebs",
+          "count": 70
+        },
+        {
+          "slug": "parus-major",
+          "count": 64
+        },
+        {
+          "slug": "corvus-cornix",
+          "count": 63
+        },
+        {
+          "slug": "erithacus-rubecula",
+          "count": 62
+        },
+        {
+          "slug": "dendrocopos-major",
+          "count": 61
+        },
+        {
+          "slug": "columba-palumbus",
+          "count": 61
+        },
+        {
+          "slug": "turdus-merula",
+          "count": 60
+        },
+        {
+          "slug": "cyanistes-caeruleus",
+          "count": 57
+        },
+        {
+          "slug": "sitta-europaea",
+          "count": 56
+        }
+      ]
+    },
+    {
+      "slug": "mueggelsee",
+      "name": "Müggelsee",
+      "lat": 52.43,
+      "lon": 13.65,
+      "habitat": "Lake, reedbed, forest edge",
+      "blurb": "Berlin’s largest lake, fringed by reedbeds and forest — a strong spot for grebes, terns and autumn migration.",
+      "species": [
+        {
+          "slug": "anas-platyrhynchos",
+          "count": 718
+        },
+        {
+          "slug": "phalacrocorax-carbo",
+          "count": 624
+        },
+        {
+          "slug": "ardea-cinerea",
+          "count": 614
+        },
+        {
+          "slug": "fulica-atra",
+          "count": 576
+        },
+        {
+          "slug": "corvus-cornix",
+          "count": 513
+        },
+        {
+          "slug": "parus-major",
+          "count": 483
+        },
+        {
+          "slug": "cyanistes-caeruleus",
+          "count": 432
+        },
+        {
+          "slug": "sitta-europaea",
+          "count": 402
+        },
+        {
+          "slug": "dendrocopos-major",
+          "count": 394
+        },
+        {
+          "slug": "columba-palumbus",
+          "count": 379
+        },
+        {
+          "slug": "turdus-merula",
+          "count": 313
+        },
+        {
+          "slug": "fringilla-coelebs",
+          "count": 283
+        }
+      ]
+    }
+  ]
+}

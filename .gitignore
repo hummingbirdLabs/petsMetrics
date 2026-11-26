@@ -9,6 +9,12 @@ node_modules/
 out/
 dist/
 .contentlayer/
+.wrangler/
+
+# === Data pipeline cache ===
+scripts/.cache/
+build.log
+public/search-index.json
 
 # === TypeScript ===
 *.tsbuildinfo

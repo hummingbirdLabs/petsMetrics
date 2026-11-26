@@ -1,518 +1,312 @@
-# 产品需求文档 (PRD)
+# City Nature Handbook
+
+城市野生动物野外指南：把 GBIF + iNaturalist 的开放观测数据在构建时展开成静态页面，回答“这座城市这个月能看到什么、在哪里看、怎么认”，靠自然搜索持续获客，后续把同一份数据打包成 PDF 出售。
+
+**Live:** https://city-nature-handbook.pages.dev
+
+**当前规模:** 6 个城市、214 个物种页、72 个月度指南、36 个公园页、30 个分组页、72 个可打印清单，共 442 个静态页。
+
+## 分阶段目标
+
+| 阶段 | 目标 | 状态 |
+|---|---|---|
+| 第一步 | 数据资料站：数据集 → 静态页面 → 自然流量 | 进行中（P0 已完成） |
+| 第二步 | 部署到 Cloudflare Pages | 待执行（部署动作由用户完成） |
+| 第三步 | 用 Creem 售卖 PDF | 未开始（架构上预留） |
+
+### 第一步 — 数据资料站
+
+- 内容本身具备搜索价值，不投广告，靠长尾自然流量持续获客。
+- 一份结构化数据集是唯一事实来源。城市、月份、物种、公园、分组页面全部在构建时从数据集生成，页面规模随数据增长自动扩张。
+- 无登录、无后端、无数据库；唯一的客户端请求是静态搜索索引 `/search-index.json`。
+
+### 第二步 — Cloudflare
+
+- `next build` 输出 `out/`，托管在 Cloudflare Pages。
+- 纯静态，运行时零成本。
+
+### 第三步 — Creem
+
+- 用 Creem 卖 PDF：城市年度手册、月度清单、公园清单等可下载资料。
+- 现在不实现。只在架构上预留：PDF 应当是同一份数据集的另一种渲染产物，而不是人工另写一份文档。
 
 ---
 
-## 🚀 项目当前进展
+## 工作文档
 
-> 快速定位：查看 **[AITasks.md](./AITasks.md)** 了解详细编程任务和阶段进展。  
-> 站点地图：查看 **[Docs/webmap.md](./Docs/webmap.md)** 了解当前页面清单（共 67 个物理页面文件，支持 12 种语言）。
+**所有任务、状态、验收闸门和进度日志都在 [TASKS.md](./TASKS.md)。开始任何工作前先读它。**
 
-| 阶段 | 名称 | 状态 |
-|------|------|------|
-| Phase 0 | 工程脚手架（Next.js、设计系统、类型基础）| ✅ 已完成 |
-| Phase 1 | 基础 UI 组件库（原子组件、全局布局）| ✅ 已完成 |
-| Phase 2 | 宠物档案系统（存储层、档案 CRUD、档案页面）| ✅ 已完成 |
-| Phase 3 | 静态数据层（毒性库 200+、疫苗、EU 规则）| ✅ 已完成 |
-| Phase 4 | 计算器逻辑层（10 个纯函数 + 单元测试）| ✅ 已完成 |
-| Phase 5 | 首页与 Hub 页面（首页、/dog/、/cat/）| ✅ 已完成 |
-| Phase 6 | P0 工具页（14 个工具完整 UI）| ✅ 已完成 |
-| Phase 7 | 内容页面（Guide/Emergency/Compare 共 45 页）| ✅ 已完成 |
-| Phase 8 | EU 旅行动态落地页（41 条路由/locale）| ⚠️ sitemap 已注册，缺少物理路由文件 |
-| Phase 9 | QA 与发布收尾（测试、无障碍、性能）| ⬜ 未开始 |
-
-> **状态图例**：⬜ 未开始 · 🔄 进行中 · ✅ 已完成 · ⚠️ 部分完成  
-> **编程规则**：开始任何编码前，必须按顺序阅读 `README.MD` → `ArkCon.md` → `.github/copilot-instructions.md` → 对应 `Docs/` 文档。
+下面的技术文档只描述代码与数据管线本身。
 
 ---
 
-## 目录
+## Stack
 
-1. [项目定位](#1-项目定位)
-2. [技术与合规原则](#2-技术与合规原则)
-3. [站点架构与SEO策略](#3-站点架构与seo策略)
-4. [通用基础模块](#4-通用基础模块)
-5. [工具模块总览与优先级](#5-工具模块总览与优先级)
-6. [P0 核心工具（首发必须上线）](#6-p0-核心工具首发必须上线)
-7. [P1 重要工具](#7-p1-重要工具首发后3个月内)
-8. [P2/P3 扩展工具](#8-p2p3-扩展工具)
-9. [商业化变现策略](#9-商业化变现策略)
-10. [UI/UX 规范](#10-uiux-规范)
+- Next.js 14 (App Router, `output: 'export'`)
+- Tailwind CSS
+- Static JSON dataset committed under `src/data/cities`
+- Cloudflare Pages for hosting
+
+No database, no server runtime. The only client-side fetch is the static
+search index at `/search-index.json`.
 
 ---
 
-## 1. 项目定位
+## Local development
 
-| 项目 | 内容 |
-|---|---|
-| **项目名称** | petsMetrics（域名：`petsmetrics.com`） |
-| **目标市场** | 北美 + 欧洲、默认英语 |
-| **品类范围** | 仅限**猫、狗**两大品类，不扩展至其他动物 |
-| **核心类比** | 对标成熟婴儿App（如 BabyCenter、The Bump），将其中可公式化计算的工具直接移植至宠物场景 |
-| **核心价值** | 精准公式 + 零学习成本 + 即开即用 |
-
-**定位一句话**：专注猫狗的纯工具站，提供基于科学公式和规则引擎的喂养、成长、健康与旅行管理计算器，无登录、无AI、无合规风险。
-
-### 1.1 差异化定位（核心竞争优势）
-
-> ⚠️ **必须明确回答的问题**：用户为什么用我们的卡路里计算器，而不是 IAMS 官网、PetMD 或 Chewy 已有的同类工具？
-
-**现有竞品的共同缺陷**：
-- IAMS、AKC、PetMD 的计算器各自独立，输入一次只能用一次，每换一个工具就要重新填写宠物信息
-- 竞品没有跨工具的宠物档案联动机制
-
-**本站的核心差异化**：**唯一将所有工具整合在同一宠物档案下的猫狗工具站**。用户创建一次 Pet Profile（品种、体重、出生日期、绝育状态），所有计算器自动填充，切换工具零重复输入。这是首页 Hero Section 的核心文案方向，必须在设计阶段贯穿所有页面。
-
-**差异化层级**：
-
-| 层级 | 说明 |
-|---|---|
-| **数据联动** | Pet Profile 一次输入，全站工具自动复用 |
-| **公式透明** | 每个结果页明确标注公式来源（AAHA / WSAVA / AAFCO），竞品普遍缺失 |
-| **合规边界清晰** | 免责声明标准化，不做诊断，建立用户信任 |
-| **EU 市场独家** | EU 跨境旅行检查器是英语工具站中竞争最薄弱的品类空白 |
-
----
-
-## 2. 技术与合规原则
-
-### 2.1 技术原则
-
-- **No AI**：不涉及任何机器学习、自然语言处理或模型调用。所有输出均基于确定性公式与结构化数据库，维护成本趋近于零。
-- **纯前端计算**：采用 Jamstack 静态架构（Next.js / Vite + React），页面逻辑100%在客户端运行，服务器成本趋近于零，全球加载速度极快。
-- **无后端服务器**：除支付中间层（见第9章）外，不需要自建后端。
-
-### 2.2 合规红线（绝对不触碰）
-
-- ❌ 疾病诊断与病情判断
-- ❌ 处方药或非处方药的用量建议
-- ❌ 任何形式的医疗替代建议
-
-**所有工具的结果页必须添加标准免责声明**：
-> *"This tool provides general reference information only and does not constitute veterinary advice. Always consult a licensed veterinarian for health decisions."*
-
----
-
-## 3. 站点架构与SEO策略
-
-```
-yourpet.com/
-├── dog/                          # 狗类工具（主题色：温暖橙/黄）
-│   ├── calorie-calculator/
-│   ├── puppy-growth-predictor/
-│   ├── age-calculator/
-│   ├── gestation-calculator/     ← 新增 P0
-│   └── vaccination-schedule/     ← 新增 P0
-├── cat/                          # 猫类工具（主题色：优雅蓝/紫）
-│   ├── bcs-weight-tracker/
-│   ├── hydration-calculator/
-│   ├── barf-calculator/
-│   ├── age-calculator/           ← 新增 P0
-│   ├── gestation-calculator/     ← 新增 P0
-│   └── vaccination-schedule/     ← 新增 P0
-├── shared/
-│   ├── toxic-checker/            # 猫狗通用
-│   └── eu-pet-travel-checker/    ← 新增 P1（欧洲市场）
-└── profile/                      # 多宠物档案管理
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm build        # freshness check + search index + writes ./out
+pnpm start        # serve ./out locally
 ```
 
-**SEO核心策略**：每个工具独立URL，针对 "can dogs eat [food]"、"puppy vaccination schedule"、"dog pregnancy calculator" 等高搜索量长尾词单独优化落地页。毒性查询器的"Can dogs/cats eat X"系列页面是最大的自然流量入口。
+`pnpm build` runs three steps: `scripts/check-freshness.mjs` (warns when the
+dataset is older than 45 days), `scripts/build-search-index.mjs` (writes
+`public/search-index.json`) and `next build`.
 
-### 3.1 SEO竞争现实评估
+## Rebuilding the dataset
 
-> ⚠️ **必须正视的竞争格局**："Can dogs eat grapes?" 等核心词当前被以下权威机构占据首页，新站不可能短期抢占。
+The site ships with a committed dataset. To refresh it:
 
-| 竞品站点 | Domain Authority | 占据品类 |
-|---|---|---|
-| ASPCA | DA 82 | 毒性查询 |
-| AKC | DA 78 | 犬种健康、年龄换算 |
-| PetMD | DA 71 | 食物安全、健康工具 |
-| Chewy | DA 69 | 产品推荐类工具 |
-| WebMD Pets | DA 65 | 综合健康信息 |
-
-**结论**：毒性查询器是长期流量引擎，但从发布到冲上第一页，至少需要 **18–24个月**的持续外链积累。这不是发布内容就能自然获得的，必须有主动外链策略。
-
-**合理的流量爬坡预期**：
-
-| 阶段 | 时间 | 状态 |
-|---|---|---|
-| 内容发布期 | Month 0–3 | 基本无自然流量 |
-| Google 收录与初排名 | Month 4–9 | 长尾词开始有零星点击 |
-| DA 积累期 | Month 10–18 | 稳定增长，开始有可见排名 |
-| 核心词竞争期 | Month 18–36 | 中低竞争词进入第一页 |
-
-### 3.2 外链建设策略（Link Building）
-
-> **这是SEO成败的关键变量**。内容质量决定排名上限，外链数量决定排名速度。
-
-**优先获取外链的来源渠道**：
-
-1. **EU Pet Travel Checker（最优先）**：该工具当前英语站竞争极低，是最易获得媒体报道和宠物博主引用的差异化内容，已从 P1 **升级为 P0**，与首批工具同期发布，作为第一个冲击外链的旗舰工具。
-
-2. **育犬协会与繁殖者社区**：AKC Marketplace、UK Kennel Club 关联论坛、Reddit r/dogs / r/CatAdvice — 发布工具使用教程，自然引导链接。
-
-3. **宠物博主合作**：提供免费 Embed 代码（计算器嵌入代码），让博主可以将工具嵌入自己文章，每次嵌入即产生一个反链。
-
-4. **HARO / Connectively 媒体回应**：定期回应宠物健康类媒体采访请求，以数据工具背书获得权威媒体引用。
-
-5. **数据驱动内容**：基于毒性数据库发布年度报告（"2026年最常见宠物误食食物Top 20"），主动向宠物媒体投稿。
-
----
-
-### 3.3 冷启动流量策略（发布后0–6个月）
-
-> **核心问题**：SEO需要18–24个月才能在核心词获得排名。没有初始流量，就没有用户数据、没有联盟收入、没有资金持续运营。必须有独立于SEO的冷启动渠道。
-
-| 渠道 | 执行方式 | 预期效果 | 优先级 |
-|---|---|---|---|
-| **Reddit** | r/dogs（400万）、r/cats（280万）、r/puppy101 — 以"I built a free tool, feedback welcome"形式发布。禁止硬广，真诚参与讨论。 | 发布首周 500–2,000 访客 | ⭐⭐⭐⭐⭐ |
-| **宠物博主 Embed** | 为每个计算器提供一行嵌入代码（iframe），联系100个宠物博主免费嵌入工具到他们的文章。每次嵌入 = 一个高质量反链 + 持续流量。 | 每个嵌入博主带来稳定长尾流量 | ⭐⭐⭐⭐⭐ |
-| **Pinterest** | 将年龄计算器结果设计成可钉图（竖版信息图），例如"Golden Retriever Age Chart"。宠物信息图在Pinterest的SEO生命周期长达3年。 | 3–6个月内开始积累长尾流量 | ⭐⭐⭐⭐ |
-| **TikTok / Instagram Reels** | 短视频展示"我发现我家狗已经是68岁老人了"类型的惊喜内容，引导用户自己去计算。内容由工具结果自然产生，无需原创剧本。 | 单条视频病毒潜力最高 | ⭐⭐⭐⭐ |
-| **Product Hunt** | 在Product Hunt上发布"petsMetrics — Free science-based pet calculators"，获取早期用户和科技媒体曝光。 | 发布当天 500–3,000 访客 | ⭐⭐⭐ |
-| **EU Travel Checker 媒体PR** | 向欧洲宠物媒体（DogTime EU、PetsRadar UK等）主动投稿"英语首个EU宠物通关检查器"，利用独家性获得媒体报道。 | 优质媒体反链 + 欧洲精准用户 | ⭐⭐⭐ |
-
-**关键原则**：前3个月以用户反馈为主要目标，而非流量数字。每100个真实用户的反馈，胜过1000个跳出率100%的访客。
-
----
-
-## 4. 通用基础模块
-
-### 4.1 免登录与隐私设计
-
-- **无登录、无注册、即开即用**。任何阶段不弹出强制注册窗。
-- 所有宠物档案和计算数据 **100% 存储于客户端 `localStorage`**，不上传任何云端服务器。
-- 档案管理页提供 `[Export JSON]` / `[Import JSON]` 按钮，支持跨设备手动迁移。
-- **邮箱收集**：仅在用户主动订阅"疫苗提醒邮件"或"下载付费PDF"时才出现邮箱输入框，与工具使用权完全脱钩。
-
-### 4.2 多宠物档案 (Pet Profile)
-
-用户创建档案后，档案数据作为全局变量自动填入所有计算器，无需重复输入。
-
-| 字段 | 类型 |
-|---|---|
-| 宠物名字 | 文本 |
-| 品类 | 猫 / 狗 |
-| 品种 | 结构化下拉（含混种选项） |
-| 性别 | 公 / 母 |
-| 是否绝育 | 是 / 否 |
-| 出生日期 / 当前周龄 | 日期选择器 |
-| 当前体重 | 数字，支持 kg/g ↔ lb/oz 切换 |
-
----
-
-## 5. 工具模块总览与优先级
-
-| 优先级 | 工具名称 | 流量价值 | 变现锚点 |
-|---|---|---|---|
-| **P0** | 毒性食物/植物查询器 | ⭐⭐⭐⭐⭐ | 联盟广告 |
-| **P0** | 妊娠期/预产期计算器（犬/猫） | ⭐⭐⭐⭐⭐ | 保险联盟 |
-| **P0** | 疫苗/驱虫时间表生成器（犬/猫） | ⭐⭐⭐⭐⭐ | 保险联盟 |
-| **P0** | 猫年龄换算器 | ⭐⭐⭐⭐ | 保险联盟 |
-| **P0** | 狗年龄换算器（修正版） | ⭐⭐⭐⭐ | 保险联盟 |
-| **P0** | 狗卡路里/喂食量计算器 | ⭐⭐⭐⭐ | 定制粮联盟 |
-| **P0** | 幼犬成年体重预测器 | ⭐⭐⭐⭐ | 定制粮联盟 |
-| **P0** | 猫体态BCS自测+减脂计算器 | ⭐⭐⭐⭐ | 定制粮联盟 |
-| **P0** | 猫饮水量计算器 | ⭐⭐⭐ | 湿粮联盟 |
-| **P0** | **EU宠物跨境旅行要求检查器** | ⭐⭐⭐⭐ | 欧洲独家，强反链 ← 从P1升级 |
-| **P1** | 生食BARF配比计算器（猫/狗） | ⭐⭐⭐⭐ | 高净值用户，付费PDF |
-| **P1** | 宠物保险费用估算器 | ⭐⭐⭐ | 保险联盟直接驱动 |
-| **P2** | 宠物食物热量密度对比器 | ⭐⭐⭐ | 定制粮联盟 |
-| **P3** | 猫咪无聊指数评估器 | ⭐⭐ | 内容传播，变现弱 |
-
----
-
-## 6. P0 核心工具（首发必须上线）
-
-### 6.1 毒性食物与植物查询器 (Toxic Food & Plant Checker)
-
-> **流量核心**。"Can dogs eat grapes?"、"Is [plant] toxic to cats?" 类搜索词月搜索量极高，是整站SEO的主要流量引擎。
-
-- **数据规模**：内置 200+ 种欧美常见食物及室内植物数据库（JSON静态文件）。
-- **交互**：用户输入关键词 → 模糊匹配 → 实时展示结果。
-- **输出等级**：
-  - 🔴 **Toxic**：列出常见中毒症状，提示"Contact your vet or ASPCA Poison Control (888-426-4435) immediately"。
-  - 🟡 **Caution**：少量无害，多食引起消化不适，给出安全参考量。
-  - 🟢 **Safe**：完全无毒，可放心喂食。
-- **SEO扩展**：每个食物/植物条目生成独立的静态落地页（如 `/dog/can-dogs-eat-grapes/`），批量捕获长尾搜索词。
-
----
-
-### 6.2 妊娠期/预产期计算器 (Gestation & Due Date Calculator)
-
-
-**犬类**：
-- 平均妊娠期：**63天**（范围 58–68天）
-- 输入：交配日期（支持输入多次交配日期，取范围均值）
-- 输出：预产期范围（最早/最可能/最晚）+ 关键时间节点时间轴：
-  - 第28天：超声确认建议
-  - 第45天：X光骨骼可见
-  - 第55天：准备分娩箱
-
-**猫类**：
-- 平均妊娠期：**65天**（范围 63–67天）
-- 输出结构同犬类，时间节点按猫科标准调整
-
-**变现锚点**：结果页挂载宠物保险推荐 Banner（新生幼崽是投保高峰期）。
-
----
-
-### 6.3 疫苗与驱虫时间表生成器 (Vaccination & Deworming Schedule)
-
-> **新宠主最高频需求**，用户首次养宠后必查，且会持续回访查看下次时间。
-
-- **输入**：出生日期/当前周龄、品类（猫/狗）、地区（US / UK / EU，影响推荐疫苗种类）
-- **数据标准**：基于 WSAVA（世界小动物兽医协会）核心疫苗指南
-- **输出示例**（犬类）：
-
-| 周龄/月龄 | 项目 | 状态 |
-|---|---|---|
-| 6–8周 | 第1剂 DHPP | ✅ 已完成 / ⏳ 待完成 |
-| 12周 | 第2剂 DHPP + 狂犬疫苗 | ⏳ 待完成 |
-| 16周 | 第3剂 DHPP | ⏳ 待完成 |
-| 每年 | 狂犬疫苗加强 + 驱虫 | ⏳ 待完成 |
-
-- **持续价值**：时间表可导出PDF，或开启邮件提醒订阅（邮箱收集入口）。
-- **变现锚点**：结果页推荐宠物健康保险，"疫苗费用报销"是保险转化率最高的切入点之一。
-
-> ⚠️ **地区差异远比"US/UK/EU三分法"复杂**：非核心疫苗（Leptospirosis、Lyme Disease、Bordetella）在美国各州、欧洲各国的推荐情况差异极大，且受犬只生活方式影响（室内犬 vs 户外犬、是否接触野生动物水源等）。当前三分法对非核心疫苗的处理过于粗糙，容易给用户错误的安全感。
->
-> **处理规范**：核心疫苗（DHPP / FVRCP / 狂犬）按地区标准输出；非核心疫苗部分一律加注：*"Whether this vaccine is recommended depends on your region and your pet's lifestyle. Ask your vet for a personalized assessment."*
-
----
-
-### 6.4 狗年龄换算器（科学修正版）(Dog Age Calculator)
-
-> ⚠️ **原版问题**：公式 $16 \times \ln(\text{年龄}) + 31$ 仅适用于**拉布拉多犬单一品种**（2020年UCSD研究），直接用于所有犬种会被专业用户公开质疑，损害网站公信力。
-
-**修正方案**：按犬种体型分组，应用不同生命阶段系数。
-
-| 体型 | 成年体重 | 平均寿命 |
-|---|---|---|
-| 小型犬 | < 10 kg | 14–16年 |
-| 中型犬 | 10–25 kg | 12–14年 |
-| 大型犬 | 25–45 kg | 10–12年 |
-| 巨型犬 | > 45 kg | 7–10年 |
-
-- **输入**：实际年龄（岁）、品种或体型选择
-- **输出**：对应人类等效年龄、当前生命周期阶段（幼年/青年/壮年/老年）及该阶段关键生理特征
-- **数据来源标注**：结果页明确引用 AKC / AAHA 及 2020年 UCSD 甲基化研究，提升可信度，便于媒体引用
-- **社交传播属性**："我的狗相当于人类XX岁"，分享率高，利于自然反链获取
-
----
-
-### 6.5 猫年龄换算器 (Cat Age Calculator)
-
-- **标准来源**：AAHA/AAFP 官方猫生命阶段指南（2021版）
-
-| 猫实际年龄 | 人类等效年龄 | 生命阶段 |
-|---|---|---|
-| 0–6个月 | 0–10岁 | Kitten（幼猫） |
-| 7–12个月 | 12–15岁 | Junior（青少年） |
-| 1–6岁 | 18–40岁 | Prime（壮年） |
-| 7–10岁 | 44–56岁 | Mature（成熟） |
-| 11–14岁 | 60–72岁 | Senior（老年） |
-| 15岁+ | 76岁+ | Geriatric（高龄） |
-
-- **输出**：对应人类年龄、生命阶段标签、该阶段推荐的健康检查频率提示
-
----
-
-### 6.6 狗卡路里与喂食量计算器 (Dog Calorie / MER Calculator)
-
-**核心公式**（来源：AAFCO / AAHA 标准）：
-
-$$RER = 70 \times (\text{体重 kg})^{0.75}$$
-
-$$MER = RER \times \text{活动系数}$$
-
-| 活动场景 | 系数 |
-|---|---|
-| 幼犬（< 4月龄） | 3.0 |
-| 幼犬（4月龄–成年） | 2.0 |
-| 已绝育成年犬 | 1.6 |
-| 未绝育成年犬 | 1.8 |
-| 肥胖倾向犬（减重期） | 1.0 |
-| 高强度工作犬 | 2.5–4.8 |
-
-- **输入**：体重、活动场景、狗粮热量密度（kcal/kg，可选填）
-- **输出**：每日所需热量（kcal/day）+ 推荐喂食量（g 或 oz）
-- **变现锚点**：结果页接入 The Farmer's Dog / Nom Nom 定制粮 Affiliate 链接
-
----
-
-### 6.7 幼犬成年体重预测器 (Puppy Growth Predictor)
-
-- **输入**：当前周龄、当前体重、品种体型分类
-- **计算逻辑**：各体型使用独立的非线性生长曲线公式（小型犬约8个月成熟，巨型犬约18–24个月成熟）
-- **输出**：预测成年体重范围 + Chart.js 渲染的动态生长曲线图（当前位置高亮标注）
-
----
-
-### 6.8 猫体态评估与减脂计算器 (Cat BCS & Weight Management Calculator)
-
-> 室内猫肥胖率高达60%（欧美调查数据），是猫主最高频的健康痛点。
-
-**核心流程**：
-1. 用户通过图片选择题完成 BCS 评估（手触肋骨感知 + 俯视腰线形态）
-2. 系统输出 BCS 评分（1–9分制）
-3. 若评分 ≥ 6（超重），自动计算安全减脂热量限制
-
-> ⚠️ **安全边界**：热量限制不得低于理想体重RER的80%，防止诱发**肝脂肪沉积症（Hepatic Lipidosis）**，此风险需在结果页明确提示。
-
-> ⚠️ **自测误判风险**：BCS 图片自测的用户误判率较高，即使有经验的兽医之间对同一只猫的评分也可能存在分歧。用户可能因错误自评为"超重"而不当限制热量。结果页必须在热量建议下方明确加注：*"If you are unsure about your cat's body condition, have your cat weighed and assessed at a veterinary clinic before making dietary changes."*
-
-- **输出**：BCS评分 + 当前状态评价 + 每日建议热量（kcal/day）+ 预计达到理想体重所需周数
-
----
-
-### 6.9 猫饮水量计算器 (Feline Hydration Calculator)
-
-$$\text{每日总需水量 (ml)} = \text{体重 (kg)} \times 50$$
-
-$$\text{食物带入水分 (ml)} = (\text{每日干粮g} \times 10\%) + (\text{每日湿粮g} \times 80\%)$$
-
-$$\text{需额外饮水量} = \text{每日总需水量} - \text{食物带入水分}$$
-
-- **输出**：每日需额外饮水量（ml / oz）+ 5题快速猫咪脱水自测
-- **变现锚点**：结果页推荐湿粮/罐头联盟链接
-
----
-
-## 7. P1 重要工具
-
-### 7.1 生食BARF配比计算器 (BARF & Raw Feeding Calculator)
-
-> **差异化竞品工具**。欧美 Raw Feeding 社区（Reddit r/rawpetfood 超40万成员）用户黏性极高、付费意愿强，现有竞品计算器质量普遍粗糙。这是高净值用户的核心需求，也是付费PDF最强转化场景。
-
-**科学配比标准**：
-
-| 成分 | 犬类比例 | 猫类比例 | 说明 |
-|---|---|---|---|
-| 肌肉组织（Muscle Meat） | 70% | 75% | 主要蛋白质来源 |
-| 可食用骨骼（Raw Meaty Bone） | 10% | 10% | 钙磷补充 |
-| 肝脏（Liver） | 5% | 5% | 不可超量，否则维生素A中毒 |
-| 其他内脏（Secreting Organ） | 5% | 10% | 肾脏、胰脏等 |
-| 蔬菜/浆果 | 10% | 0% | 猫类不需要植物性食物 |
-
-- **输入**：目标体重、每日喂食比例（成年通常2%–3%体重）、可选食材清单
-- **输出**：各类食材每日精确用量（g / oz）+ 可下载的每周采购清单 PDF（付费 $4.99）
-
----
-
-### 7.2 EU宠物跨境旅行要求检查器 (EU Pet Travel Requirements Checker)
-
-> **欧洲市场独家机会**。EU宠物护照规则复杂（微芯片 + 狂犬病抗体检测 + 国家特殊要求），现有工具质量极差，是竞争空白地带。
-
-- **覆盖场景**：EU内部跨境、进入英国（绦虫处理要求）、进入北欧免疫区（芬兰、爱尔兰、马耳他、挪威的特殊要求）
-- **输入**：出发国、目的地国、品类（猫/狗）、现有证明文件清单（多选）
-- **输出**：
-  - ✅ 已满足 / ❌ 缺少 的逐项检查清单
-  - 每项缺失条件的完成周期（如：狂犬病抗体检测需接种后30天方可生效）
-  - 官方信息来源链接（EU委员会官网）
-- **维护要求**：数据源为静态JSON，规则变更时人工更新（约每季度检查一次）
-
----
-
-### 7.3 宠物保险费用估算器 (Pet Insurance Cost Estimator)
-
-- **输入**：品类、品种、年龄、地区（美国按州，英国/EU按国）
-- **输出**：主流保险产品（Lemonade / Pumpkin / Trupanion / Petplan）的估算月费区间 + 核心差异对比表
-- **变现**：所有保险产品链接均为 Affiliate 链接，CPA佣金约 $25–$80/成交
-
----
-
-## 8. P2 扩展工具
-
-### 8.1 宠物食物热量密度对比器（P2）
-
-用户输入两款狗粮/猫粮的营养成分表，系统换算为干物质基础（Dry Matter Basis）进行横向对比，结合卡路里计算结果给出性价比推荐 → 接入联盟链接。
-
----
-
-## 9. 商业化变现策略
-
-### 9.1 联盟营销（主要收入来源）
-
-联盟佣金是此类工具站的核心收入，优先级远高于广告和数字产品。
-
-| 品类 | 推荐联盟产品 | 估算CPA佣金 | 最佳挂载工具页 |
-|---|---|---|---|
-| 宠物保险 | Lemonade / Pumpkin / Trupanion | $25–$80/成交 | 妊娠期计算器、疫苗时间表、年龄换算器 |
-| 定制鲜粮 | The Farmer's Dog / Nom Nom | $25–$50/首单 | 卡路里计算器、BCS减脂计算器 |
-| 湿粮/罐头 | Chewy / Amazon Affiliate | 4%–8%销售额 | 猫饮水量计算器 |
-| 宠物智能设备 | Furbo / Petcube | $15–$30/成交 | 无聊指数评估器（P3） |
-
-**关键原则**：联盟Banner仅放置在**结果页**（用户已完成计算、购买意图明确），不放在输入页，避免干扰核心转化率。所有赞助内容须明确标注"Sponsored"，符合FTC广告披露要求。
-
-> ⚠️ **联盟合作资格问题（分阶段接入，不可一步到位）**：
->
-> PRD默认发布即可接入 The Farmer's Dog、Trupanion、Lemonade 等高CPA联盟，这**不符合实际**。上述产品均对新站有最低流量门槛审核，零流量申请会直接被拒。
->
-> **实际接入节奏**：
->
-> | 阶段 | 时间节点 | 联盟策略 |
-> |---|---|---|
-> | **Phase 1** | 发布至 Month 6 | Amazon Associates（无门槛）+ Google AdSense；所有联盟位置先用占位 Banner |
-> | **Phase 2** | Month 6–12（5,000–10,000 UV/月） | 申请 Chewy Affiliate、PetSmart；开始接触中等CPA联盟 |
-> | **Phase 3** | Month 12–18（月UV稳定过万） | 申请 The Farmer's Dog / Nom Nom；保险联盟（Lemonade / Pumpkin）需提供流量报告 |
-> | **Phase 4** | Month 18+（月UV 3万+） | Mediavine 广告（门槛5万月PV）；Trupanion 直接合作谈判 |
->
-> **运营建议**：提前在 Month 3 即发出申请，收集拒信，了解各平台实际门槛要求，为 Phase 2 做准备。
-
-### 9.2 数字产品付费（次要收入）
-
-- **产品名称**：**"Pet Health Summary Report"**（不使用"Veterinary Report"，避免欧美虚假广告合规风险）
-- **定价**：$4.99/次 或 $9.99/年无限次
-- **最佳触发场景**：BARF计算器每周采购清单、疫苗时间表PDF导出
-
-**⚠️ 支付实现安全规范**：
-
-- **禁止**：在前端代码中直接调用 Stripe API（Stripe Secret Key 一旦暴露在客户端，任何人可用开发者工具提取并伪造请求，是严重安全漏洞）
-- **正确方案（二选一）**：
-  - 方案A：使用 **Stripe Payment Links**（无需任何后端，Stripe托管支付页面）
-  - 方案B：使用 **Vercel / Netlify Edge Function** 处理 Stripe Checkout Session（轻量无服务器中间层，Secret Key 仅存于服务端环境变量）
-
-### 9.3 广告位预留
-
-- 页面左右侧边栏及结果页下方预留固定广告槽（Google AdSense / Mediavine）
-- **硬性禁止**：遮挡核心计算器的弹窗广告；用户输入过程中插入广告
-
-### 9.4 邮件列表（长期资产）
-
-- 通过疫苗提醒订阅收集邮件，构建精准宠物主用户列表
-- 后续用于新工具上线通知、联盟产品精准推送
-- **合规要求**：需符合 CAN-SPAM（美国）和 GDPR（欧盟）要求，提供明确的退订机制
-
----
-
-## 10. UI/UX 规范
-
-### 10.1 设计风格
-
-- 欧美主流高质感 SaaS 软件路线：卡片式布局、大字体、高对比度
-- Step-by-step 输入引导（每步聚焦一个核心问题，降低认知负担）
-- **Mobile-First**：欧美宠物相关搜索 70%+ 来自移动端
-
-### 10.2 结果页标准结构
-
-```
-[结果核心数据]          ← 大字体，最显眼位置
-[结果解读说明]          ← 简短文字，白话解释数据含义
-[联盟推荐 Banner]       ← 场景相关，明确标注 "Sponsored"
-[免责声明]              ← 固定文本，字体较小，每页必须
-[分享按钮]              ← Twitter / Facebook / Copy Link
-[PDF下载]               ← 付费入口（适用工具）
+```bash
+pnpm data
+pnpm validate
+pnpm validate --check-images   # optional: HEAD-check every photo URL
 ```
 
-### 10.3 性能指标目标
+The site is fully static, so "what is in season now" is only correct while the
+build is recent. Rebuild at least once a month so the current-month pages match
+the calendar.
 
-| 指标 | 目标值 |
-|---|---|
-| Lighthouse Performance | ≥ 95 |
-| Core Web Vitals LCP | < 2.5s |
-| 首次内容渲染 FCP | < 1.2s |
-| 页面 JS Bundle | < 150KB（gzip后） |
+### Where the data comes from
+
+| What you see on the site | Source | Exact API |
+|---|---|---|
+| Species ranking per city | GBIF | `GET https://api.gbif.org/v1/occurrence/search` |
+| Month-by-month seasonality | GBIF | same endpoint, one call per month, `facet=speciesKey` |
+| Taxonomy (family, order, class) | GBIF | `GET https://api.gbif.org/v1/species/{key}` |
+| Common names, short description | iNaturalist | `GET https://api.inaturalist.org/v1/taxa?q={name}&rank=species`, then `GET /v1/taxa/{id}` |
+| Species photo | iNaturalist | `GET https://api.inaturalist.org/v1/observations?taxon_id={id}&photo_license=cc0,cc-by&quality_grade=research&order_by=votes&per_page=1` |
+| Extra gallery photos (up to 3, CC0 / CC BY only) | iNaturalist | `taxon_photos` on `GET /v1/taxa/{id}` |
+| Native / introduced status | iNaturalist | `listed_taxa` on `GET /v1/taxa/{id}`, matched by place |
+| Image files | iNaturalist Open Data S3 | `https://inaturalist-open-data.s3.amazonaws.com/photos/{id}/{size}.jpg` |
+| Park locations & map | OpenStreetMap | curated coordinates in `CITIES`; map embed via `openstreetmap.org/export/embed.html` |
+| Field notes (size, identification, habitat, behaviour, diet, timing, tips) | Local editorial file | `src/data/editorial/species.json`, keyed by scientific name |
+
+Important details:
+
+- Descriptions are Wikipedia text rendered by iNaturalist (`wikipedia_summary`),
+  not a direct Wikipedia API call.
+- Wikidata is **not** used in the current pipeline.
+- OSM Overpass is **not** called at build time. Parks are a curated list with
+  coordinates and a search radius; GBIF is queried around each point.
+- GBIF query parameters: `country`, `decimalLatitude` / `decimalLongitude`
+  bounding box, `hasCoordinate=true`, `taxonRank=SPECIES`,
+  `basisOfRecord=HUMAN_OBSERVATION`, `year=2018,2026`, `month`, `limit=0`,
+  `facet=speciesKey`, `facetLimit=500`.
+
+### Data flow
+
+1. 12 monthly GBIF facet queries per city produce a species × month count table.
+2. Species are ranked and selected with per-group quotas (birds, plants,
+   insects, mammals, other wildlife).
+3. Each selected species gets a GBIF species record, an iNaturalist taxon record
+   and one CC0 / CC BY photo.
+4. Each park gets a GBIF facet query within its configured radius.
+5. The script derives seasonality, similar species and park associations, then
+   writes `src/data/cities/{city}.json`.
+6. `next build` reads the JSON and generates every page statically.
+
+Every request is cached in `scripts/.cache` (gitignored), so re-runs are cheap.
+The generated JSON is deterministic and safe to commit.
+
+### Adding a city
+
+1. Add an entry to `CITIES` in `scripts/build-nature-data.mjs` (bbox, intro,
+   curated parks with coordinates).
+2. Run `pnpm data`.
+3. Run `pnpm build`.
+
+All city, month, species and park routes are generated automatically from the
+new JSON file.
 
 ---
 
-*本文档为内部产品需求文档，持续迭代。工具上线后根据实际流量和转化数据调整优先级与变现策略。*
+## Optional enrichments (not used in the current build)
+
+The scaffold deliberately keeps its dependency surface small: GBIF + iNaturalist only.
+Two open APIs are worth adding in later phases. They are documented here so the
+next iteration does not have to rediscover the endpoints or the caveats.
+
+### Wikidata — multilingual names, conservation status, cross-database IDs
+
+**Status:** not called at build time. **Licence:** CC0.
+
+Use it when:
+
+- adding non-English locales (labels and aliases per language);
+- showing IUCN conservation status when GBIF returns an empty
+  `iucnRedListCategory`;
+- reconciling species IDs across GBIF, iNaturalist, NCBI and Wikipedia.
+
+Endpoints:
+
+- Search entities:
+  `https://www.wikidata.org/w/api.php?action=wbsearchentities&search={name}&language=en&format=json`
+- SPARQL query service:
+  `https://query.wikidata.org/sparql?query={SPARQL}&format=json`
+- Entity JSON:
+  `https://www.wikidata.org/wiki/Special:EntityData/{QID}.json`
+
+Useful properties:
+
+| Property | Meaning |
+|---|---|
+| P225 | taxon name |
+| P171 | parent taxon |
+| P141 | IUCN conservation status |
+| P3151 | iNaturalist taxon ID |
+| P846 | GBIF taxon ID |
+| P685 | NCBI taxonomy ID |
+| P18 | image (Wikimedia Commons) |
+| P373 | Commons category |
+
+Example SPARQL — labels and conservation status for a GBIF taxon key:
+
+```sparql
+SELECT ?taxon ?taxonLabel ?statusLabel WHERE {
+  ?taxon wdt:P846 "2495455" .
+  OPTIONAL { ?taxon wdt:P141 ?status . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+```
+
+Caveats:
+
+- Coverage and freshness vary; conservation status can be unsourced or stale.
+- Do **not** use it as the primary taxonomy source — GBIF stays authoritative.
+- Wikidata is best used as an enrichment layer, not as the pipeline's backbone.
+
+### OpenStreetMap Overpass — automatic park discovery and real boundaries
+
+**Status:** not called at build time. Parks are curated manually in `CITIES`.
+**Licence:** ODbL (attribution required; derived databases share alike).
+
+Use it when:
+
+- adding a city without hand-picking parks;
+- replacing search radii with real park polygons for species lists;
+- adding entrances, trails, toilets and public-transport stops to park pages.
+
+Endpoint:
+
+`POST https://overpass-api.de/api/interpreter` with a `data=<query>` body.
+Mirrors exist (for example `overpass.kumi.systems`); use them if the main
+instance is rate-limited.
+
+Example — find parks and protected areas in a city bounding box:
+
+```overpassql
+[out:json][timeout:60];
+(
+  way["leisure"="park"](51.28,-0.51,51.70,0.33);
+  relation["leisure"="park"](51.28,-0.51,51.70,0.33);
+  way["leisure"="nature_reserve"](51.28,-0.51,51.70,0.33);
+  relation["boundary"="protected_area"](51.28,-0.51,51.70,0.33);
+);
+out tags center;
+```
+
+Example — entrances and toilets around a park centre:
+
+```overpassql
+[out:json][timeout:25];
+(
+  node["entrance"](around:800,51.5073,-0.1657);
+  node["amenity"="toilets"](around:800,51.5073,-0.1657);
+);
+out body;
+```
+
+Integration notes:
+
+- Convert a park polygon to WKT (longitude-latitude order) and pass it to GBIF
+  as `geometry=POLYGON((...))` to get species recorded inside the real boundary.
+- Simplify large polygons before sending; GBIF rejects oversized geometries.
+- Respect the Overpass usage policy: one request at a time, cache results, and
+  set a descriptive `User-Agent`.
+- Because OSM is ODbL, attribute OpenStreetMap and keep any redistributed
+  derived database open.
+
+Why it is not used yet:
+
+- The launch cities have well-known parks, so curated coordinates produce
+  better pages than automated extraction.
+- Overpass adds a fragile build-time dependency; the current pipeline stays
+  reproducible with GBIF + iNaturalist only.
+
+---
+
+## Deploying to Cloudflare Pages
+
+### Option A — Git integration (recommended)
+
+Connect the repository in the Cloudflare dashboard and use:
+
+- Framework preset: **Next.js (Static HTML Export)**
+- Build command: `pnpm build`
+- Build output directory: `out`
+- Environment variable: `NODE_VERSION=20`
+
+`wrangler.toml` already declares `pages_build_output_dir = "./out"`.
+
+### Option B — CLI
+
+```bash
+pnpm build
+npx wrangler pages deploy out --project-name city-nature-handbook
+```
+
+The first run will open a browser to authenticate Wrangler.
+
+### Domain
+
+The scaffold currently runs on `city-nature-handbook.pages.dev`. The brand is
+domain-neutral. To attach a dedicated domain, add it to the Pages project in
+Cloudflare, then update `SITE_URL` in `src/constants/index.ts` and redeploy so
+canonical URLs, the sitemap and Open Graph tags stay consistent.
+
+---
+
+## Project structure
+
+```
+src/
+  app/                 routes (home, cities, city, month, species, park,
+                       group pages, search)
+  components/site/     header, footer, species card, season bar, group view,
+                       search client, image fallback, JSON-LD
+  data/cities/         generated dataset (one JSON per city + index)
+  data/editorial/      hand-written field notes, keyed by scientific name
+  lib/                 types and data helpers
+scripts/
+  build-nature-data.mjs   GBIF + iNaturalist ingestion
+  build-search-index.mjs  static search index for /search/
+  check-freshness.mjs     warns when the dataset is stale
+  validate-data.mjs       dataset integrity checks (+ optional image check)
+public/
+  _headers                Cloudflare cache & security headers
+  fallback-species.svg    shown when a remote photo fails to load
+wrangler.toml             Cloudflare Pages project config
+TASKS.md                  task list, gates and progress log
+```
+
+---
+
+## Editorial rules
+
+- Photos must be CC0 or CC BY, with the photographer credited on-page.
+- Descriptions are adapted from Wikipedia (CC BY-SA) and linked back.
+- Seasonality is an observation-derived index, not a guarantee.
+- The guide is for observation only: never disturb wildlife or pick plants.

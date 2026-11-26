@@ -2,11 +2,104 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --paper: 250 248 243;
+  --ink: 27 42 35;
+  --forest: 31 92 70;
+  --forest-deep: 20 61 47;
+  --moss: 143 166 142;
+  --clay: 185 98 47;
+  --sand: 239 233 220;
+  --line: 221 214 200;
+  --muted: 95 111 102;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: rgb(var(--paper));
+    color: rgb(var(--ink));
+    font-feature-settings: 'ss01' on, 'cv11' on;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: rgb(var(--forest));
+    color: rgb(var(--paper));
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-content px-5 sm:px-8;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-muted;
+  }
+
+  .card {
+    @apply overflow-hidden rounded-2xl border border-line bg-white/70 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(20,61,47,0.45)];
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-medium text-paper transition hover:bg-forest-deep;
+  }
+
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-medium text-ink transition hover:border-forest hover:text-forest;
+  }
+
+  .rule {
+    @apply border-t border-line;
+  }
+}
+
+@media print {
+  body > header,
+  body > footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .wrap {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .print-row {
+    break-inside: avoid;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
 @layer utilities {
-  @keyframes fade-in-up {
+  @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(20px);
+      transform: translateY(14px);
     }
     to {
       opacity: 1;
@@ -14,81 +107,11 @@
     }
   }
 
-  .animate-fade-in-up {
-    animation: fade-in-up 0.6s ease-out both;
+  .animate-rise {
+    animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-}
 
-:root {
-  /* 全局品牌色 */
-  --brand-navy: #1B2D4F;
-  --brand-teal: #0D9488;
-  --brand-teal-light: #CCFBF1;
-  --brand-teal-dark: #065F56;
-  --white: #FFFFFF;
-  --gray-50: #F8FAFC;
-  --gray-100: #F1F5F9;
-  --gray-300: #CBD5E1;
-  --gray-500: #64748B;
-  --gray-700: #334155;
-  --gray-900: #0F172A;
-
-  /* 狗狗板块 — 温暖琥珀色 */
-  --dog-primary: #D97706;
-  --dog-primary-dark: #92400E;
-  --dog-primary-light: #FEF3C7;
-  --dog-accent: #F59E0B;
-  --dog-surface: #FFFBEB;
-
-  /* 猫咪板块 — 优雅紫罗兰 */
-  --cat-primary: #7C3AED;
-  --cat-primary-dark: #4C1D95;
-  --cat-primary-light: #EDE9FE;
-  --cat-accent: #A78BFA;
-  --cat-surface: #F5F3FF;
-
-  /* 语义状态色 */
-  --status-safe: #10B981;
-  --status-safe-dark: #065F46;
-  --status-safe-bg: #A7F3D0;
-  --status-safe-light: #D1FAE5;
-  --status-caution: #F59E0B;
-  --status-caution-dark: #92400E;
-  --status-caution-bg: #FDE68A;
-  --status-caution-light: #FEF3C7;
-  --status-toxic: #EF4444;
-  --status-toxic-dark: #991B1B;
-  --status-toxic-bg: #FEE2E2;
-  --status-toxic-light: #FEE2E2;
-  --status-info: #3B82F6;
-  --status-info-dark: #1E40AF;
-  --status-info-bg: #DBEAFE;
-  --status-info-light: #DBEAFE;
-}
-
-/* 深色模式覆盖 */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --white: #0F172A;
-    --gray-50: #1E293B;
-    --gray-100: #334155;
-    --gray-300: #475569;
-    --gray-500: #94A3B8;
-    --gray-700: #CBD5E1;
-    --gray-900: #F1F5F9;
-    --brand-navy: #E2E8F0;
-    --brand-teal-light: #0F766E;
-    --dog-primary-light: #451A03;
-    --dog-surface: #5A2F00;
-    --cat-primary-light: #2E1065;
-    --cat-surface: #4A2580;
-    --status-safe-bg: #064E3B;
-    --status-safe-light: #10B981;
-    --status-caution-bg: #451A03;
-    --status-caution-light: #F59E0B;
-    --status-toxic-bg: #450A0A;
-    --status-toxic-light: #EF4444;
-    --status-info-bg: #1E3A5F;
-    --status-info-light: #3B82F6;
+  .text-balance {
+    text-wrap: balance;
   }
 }
