@@ -242,11 +242,11 @@ Return JSON only:
           {
             role: 'system',
             content:
-              'You are a read-only editorial pre-check assistant. Base every signal on the supplied text. Never claim that AI authorship is proven. Keep the summary factual and concise.',
+              'You are a read-only editorial pre-check assistant. Base every signal on the supplied text. Never claim that AI authorship is proven. Keep the summary factual and concise. Return a valid JSON object only.',
           },
           { role: 'user', content: prompt },
         ],
-        { maxTokens: 900, temperature: 0.1 },
+        { maxTokens: 900, temperature: 0.1, json: true },
       );
 
       if (result) {
@@ -285,6 +285,37 @@ Return JSON only:
     }
   } catch (error) {
     console.error('precheck generation failed', error);
+  }
+
+  // Some Workers AI models reject the structured JSON call or return malformed
+  // JSON. Fall back to one plain-text summary call before dropping to heuristics.
+  try {
+    const simple = await router.chat(
+      [
+        {
+          role: 'system',
+          content: zh
+            ? '你是学术期刊的只读预审助手。请用中文写一段 150-250 字的全文摘要，覆盖主要贡献、方法、结论和可能的写作问题。不要声称已证明稿件由 AI 写作，也不要给出录用结论。'
+            : 'You are a read-only editorial pre-check assistant. Write a 150-250 word summary covering the main contribution, methods, conclusions and possible writing issues. Do not claim AI authorship is proven and do not make an acceptance decision.',
+        },
+        { role: 'user', content: text.slice(0, 12_000) },
+      ],
+      { maxTokens: 700, temperature: 0.2 },
+    );
+
+    if (simple) {
+      return {
+        mode: 'generated',
+        model: simple.model,
+        summary: simple.text,
+        signals,
+        verdict,
+        stats,
+        disclaimer,
+      };
+    }
+  } catch (error) {
+    console.error('precheck plain summary failed', error);
   }
 
   return {

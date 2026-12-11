@@ -52,7 +52,7 @@
 
 ## 给后续 AI 协作者
 
-- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库/作者问稿，Llama 3.1 8B 用于政策问答、作者问稿和只读编辑 Agent；生产环境在 `[env.production]` 中启用，本地默认不加载）；审稿人 AI 审稿任务使用 Vercel AI SDK + DeepSeek（`deepseek-chat`），失败回退 Workers AI/规则草稿；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有工具注册、模型路由和审计表，但不是通用自主 Agent，也没有 AI Gateway。
+- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库/作者问稿，`@cf/meta/llama-3.3-70b-instruct-fp8-fast` 用于政策问答、作者问稿和只读编辑 Agent，兜底模型为 `@cf/meta/llama-4-scout-17b-16e-instruct`；生产环境在 `[env.production]` 中启用，本地默认不加载）；审稿人 AI 审稿任务使用 Vercel AI SDK + DeepSeek（`deepseek-chat`），失败回退 Workers AI/规则草稿；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有工具注册、模型路由和审计表，但不是通用自主 Agent，也没有 AI Gateway。
 - 不要为了演示而伪造 AI 能力；如果 README 或 UI 写“AI 已接入”，必须同时有真实 binding、接口和可复现的调用链。
 - 多租户是硬约束：所有查询、检索、工具调用都必须带 `tenant_id`，并在服务端校验 membership；RAG 向量检索也必须先做租户过滤。
 - AI 写操作必须 human-in-the-loop：Agent 只能产出建议和草稿；邀请审稿人、编辑决定、发布必须由编辑确认，并写入审计表。
@@ -70,7 +70,7 @@
 | 数据库 | Cloudflare D1（SQLite），手写 SQL，无 ORM |
 | 静态资源 | Cloudflare Pages（构建输出 `out/`），Functions 仅负责 SPA 回退 |
 | 认证 | JWT（WebCrypto HMAC-SHA256）+ HttpOnly Cookie；密码 PBKDF2-SHA256 |
-| AI | Workers AI（`@cf/baai/bge-m3` embedding + `@cf/meta/llama-3.1-8b-instruct`，生产环境启用，本地默认不加载）；DeepSeek `deepseek-chat`（审稿人 AI 审稿任务主模型，Vercel AI SDK Harness）；作者 AI 投稿助手（本人稿件 + 政策 + 匿名意见）；审稿人全文预审（启发式 + 可选 LLM）；知识库 RAG（D1 chunk + embedding JSON）；Agent Harness（工具注册 + 模型路由 + 审计）；未绑定时回退关键词检索、条款展示、启发式预审与规则 Agent |
+| AI | Workers AI（`@cf/baai/bge-m3` embedding + `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；生产环境启用，本地默认不加载）；DeepSeek `deepseek-chat`（审稿人 AI 审稿任务主模型，Vercel AI SDK Harness）；作者 AI 投稿助手（本人稿件 + 政策 + 匿名意见）；审稿人全文预审（启发式 + 可选 LLM）；知识库 RAG（D1 chunk + embedding JSON）；Agent Harness（工具注册 + 模型路由 + 审计）；未绑定时回退关键词检索、条款展示、启发式预审与规则 Agent |
 
 ## 目录结构
 
@@ -214,7 +214,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
    - 审稿人 AI 审稿任务优先使用 DeepSeek：`[env.production.vars]` 已写 `DEEPSEEK_BASE_URL=https://api.deepseek.com`、`DEEPSEEK_MODEL=deepseek-chat`；`DEEPSEEK_API_KEY` 通过 `wrangler secret put` 设置。
    - 本地开发：在 `apps/api/.dev.vars` 加 `DEEPSEEK_API_KEY=...` 即可真跑 DeepSeek；不加载 `[env.production]`，所以 Workers AI 仍不绑定，embedding 走关键词回退。
    - 失败链：DeepSeek 超时/失败 → Workers AI 单次生成（生产有绑定）→ 规则草稿；UI 会标明实际路径。
-   - 启用 Workers AI 后：审稿人推荐从关键词匹配切换为 `@cf/baai/bge-m3` 语义匹配；政策问答、知识库问答、作者问稿用 embedding 检索 + `@cf/meta/llama-3.1-8b-instruct` 生成带引用的回答；编辑 Agent 使用同一模型生成分析与决定信草稿。
+   - 启用 Workers AI 后：审稿人推荐从关键词匹配切换为 `@cf/baai/bge-m3` 语义匹配；政策问答、知识库问答、作者问稿用 embedding 检索 + `@cf/meta/llama-3.3-70b-instruct-fp8-fast` 生成带引用的回答；编辑 Agent 使用同一模型生成分析与决定信草稿。`@cf/meta/llama-3.1-8b-instruct` 已从 Workers AI 模型目录移除，不要再使用。
    - 不启用也能运行：推荐显示「关键词匹配」，问答显示检索条款/片段与来源，作者问稿显示「检索片段」，审稿人任务显示「规则草稿」，编辑 Agent 显示「规则分析」。
    - 如需关闭生产 AI，删除 `[env.production.ai]` 后重新部署。
    - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL`、`DEEPSEEK_MODEL` 覆盖；默认值在 `apps/api/wrangler.toml` 的 `[env.production.vars]`。
@@ -269,7 +269,7 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
 - **已实现：期刊政策问答**
   - 语料：`apps/api/src/data/policies.ts` 内置租户/期刊政策（scope、格式、评审、伦理、AI、数据、费用），不新增 D1 表，便于演示和回滚。
   - 检索：用 `@cf/baai/bge-m3` 生成问题与政策条款 embedding，在 Worker 内做余弦排序；embedding 只缓存在实例内存，不落库。
-  - 生成：用 `@cf/meta/llama-3.1-8b-instruct`，严格依据命中的政策条款生成回答，要求用 [1][2] 标注来源，并使用提问语言作答。
+  - 生成：用 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，严格依据命中的政策条款生成回答，要求用 [1][2] 标注来源，并使用提问语言作答。
   - 回退：未配置 AI 或生成失败时，返回检索到的条款与来源，UI 标注「检索结果」，不伪造生成回答。
   - 边界：租户 + 期刊过滤；任意成员可提问；只读，不修改政策或稿件。
 - **已实现：知识库 RAG**
@@ -300,7 +300,7 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
   - 权限：仅稿件作者本人可调用；编辑使用编辑 Agent，审稿人使用 AI 预审，三个入口互不复用。
   - 上下文：只读取该作者自己的稿件全文（优先 R2 的解析文本）、题名/摘要/关键词/状态、同期刊政策、已完成审稿的匿名意见和最近一次决定信；支持最近 4 轮追问；**不包含**审稿人姓名/单位、编辑机密备注或其他人的稿件。
   - 检索：全文结构感知切块后做中英混合关键词预选；有 AI 时加 `bge-m3` embedding 混合排序；政策检索复用 `searchPolicyCitations`。
-  - 生成：Llama 3.1 8B 基于编号上下文回答，要求 `[1][2]` 引用；无 AI 或生成失败时返回相关稿件片段、政策条款与匿名意见，`mode=extractive`，UI 标注「检索片段」。
+  - 生成：Workers AI Llama 3.3 70B 基于编号上下文回答，要求 `[1][2]` 引用；无 AI 或生成失败时返回相关稿件片段、政策条款与匿名意见，`mode=extractive`，UI 标注「检索片段」。
   - 边界：只读；不预测录用结果、不替代编辑决定；全文未解析时返回 `full_text_missing`（409）。
 - **已实现：只读编辑 Agent Harness**
   - 工具：`manuscript.read`、`reviews.read`（匿名、不含编辑机密备注）、`policy.search`、`knowledge.search`、`reviewers.recommend`。工具是显式注册的函数，不再是路由里的内联 SQL。
@@ -322,7 +322,7 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
 - **本地首次启动失败**：先确认 `pnpm db:init` 已执行；`pnpm dev` 会自动先构建一次 `out/`，无需手动 build。
 - **审稿人推荐显示“关键词匹配”**：Pages 项目没有绑定 Workers AI。添加变量名为 `AI` 的 Workers AI binding 后会自动切换为语义匹配；不配置也可正常演示。
 - **政策问答显示“检索结果”**：Workers AI 未绑定或 LLM 生成失败，系统会返回检索条款与来源；绑定 `AI` 后会生成带引用的回答。
-- **编辑 Agent 显示“规则分析”**：Workers AI 未绑定或生成失败，系统会用规则汇总审稿意见并生成模板草稿；绑定 `AI` 后使用 Llama 3.1 生成分析与决定信。
+- **编辑 Agent 显示“规则分析”**：Workers AI 未绑定或生成失败，系统会用规则汇总审稿意见并生成模板草稿；绑定 `AI` 后使用 Llama 3.3 生成分析与决定信。
 - **知识库问答没有结果**：先确认文档已入库且状态为 `ready`（`GET /api/rag/documents`）；如果查询与文档没有关键词/语义重合，系统会按阈值返回空，而不是硬编答案。
 - **PDF 入库报错**：确认已安装 `scripts/requirements-rag.txt`、API 正在运行、账号有编辑权限；PDF 解析在本地脚本里完成，不在 Pages 请求里。
 - **Agent 审计在哪看**：编辑账号调用 `GET /api/agent/runs?tenantId=...&manuscriptId=...`，返回最近 20 次运行的模型、工具轨迹和延迟。

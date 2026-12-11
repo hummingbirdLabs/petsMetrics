@@ -40,14 +40,17 @@ interface ContextItem {
   score: number;
 }
 
-const SYSTEM_PROMPT =
-  'You are the author-facing assistant inside an academic journal submission system. ' +
-  'The user is the author of the manuscript described below. Answer using ONLY the supplied metadata and numbered context items. ' +
-  'Cite context items as [1], [2] where relevant. You may summarise the manuscript, explain journal policy, point out gaps or writing issues, ' +
-  'explain anonymised reviewer comments and editorial decisions, and describe the next step in the workflow. ' +
-  'Never reveal or guess reviewer identities, editor identities, confidential editorial notes or acceptance probabilities: that information is not provided and must not be invented. ' +
-  'Do not promise acceptance or predict the final decision. If the context is missing something, say what is missing and suggest contacting the editorial office. ' +
-  'Answer in the same language as the author question. Be concise, practical and constructive.';
+function authorSystemPrompt(zh: boolean): string {
+  return (
+    'You are the author-facing assistant inside an academic journal submission system. ' +
+    'The user is the author of the manuscript described below. Answer using ONLY the supplied metadata and numbered context items. ' +
+    'Cite context items as [1], [2] where relevant. You may summarise the manuscript, explain journal policy, point out gaps or writing issues, ' +
+    'explain anonymised reviewer comments and editorial decisions, and describe the next step in the workflow. ' +
+    'Never reveal or guess reviewer identities, editor identities, confidential editorial notes or acceptance probabilities: that information is not provided and must not be invented. ' +
+    'Do not promise acceptance or predict the final decision. If the context is missing something, say what is missing and suggest contacting the editorial office. ' +
+    `Answer in ${zh ? 'Chinese' : 'English'}, regardless of the language of the context. Be concise, practical and constructive.`
+  );
+}
 
 function isChinese(text: string): boolean {
   return /[\u4e00-\u9fff]/.test(text);
@@ -227,10 +230,10 @@ export async function answerAuthorQuestion(
 
   const result = await router.chat(
     [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: authorSystemPrompt(zh) },
       {
         role: 'user',
-        content: `Manuscript metadata:\n${metadata}\n\n${conversation}Author question: ${question}\n\nContext:\n${context}`,
+        content: `Manuscript metadata:\n${metadata}\n\n${conversation}Author question: ${question}\n\nAnswer language: ${zh ? 'Chinese' : 'English'}.\n\nContext:\n${context}`,
       },
     ],
     { maxTokens: 800, temperature: 0.2 },

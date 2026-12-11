@@ -8,7 +8,7 @@
 - 前端：React SPA → Cloudflare Pages 项目 `petsmetrics`，正式域名 `https://petsmetrics.com`。
 - 后端：Hono → 独立 Cloudflare Worker `petsmetrics-api`，域名 `https://api.petsmetrics.com`（自定义域已生效）。
 - 数据：D1 `vertex-db`（远程已应用 `0008_parse_status.sql` 与 `0009_agent_tasks.sql`）；R2 `vertex-manuscripts` 存 PDF 原件与解析文本。
-- AI：`apps/api/wrangler.toml` 的 `[env.production]` 已声明 `AI` 绑定与 D1/R2 副本；`pnpm deploy:api` 以 `--env production` 部署，本地 `wrangler dev` 不加载该环境，保持 AI 回退与离线可用。
+- AI：`apps/api/wrangler.toml` 的 `[env.production]` 已声明 `AI` 绑定与 D1/R2 副本；`pnpm deploy:api` 以 `--env production` 部署，本地 `wrangler dev` 不加载该环境，保持 AI 回退与离线可用。Workers AI chat 使用 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；`@cf/meta/llama-3.1-8b-instruct` 已从模型目录移除。
 - 审稿人 AI 审稿任务使用 Vercel AI SDK + DeepSeek `deepseek-chat`（`DEEPSEEK_API_KEY`），失败回退 Workers AI 单次生成，再回退规则草稿；任务审计写入 `agent_tasks`。
 - 跨域：Worker 对 `petsmetrics.com`、`www.petsmetrics.com`、`*.petsmetrics.pages.dev`、本地 `5173` 开放带 credentials 的 CORS；Cookie 仍为 `HttpOnly + SameSite=Lax`（同站点跨子域）。
 - 前端生产 API 地址写在 `apps/web/.env.production`；本地开发由 Vite 代理 `/api` → `127.0.0.1:8787`。
@@ -29,7 +29,7 @@
 - 权限：仅稿件作者本人；编辑仍用编辑 Agent，审稿人仍用 AI 预审。
 - 上下文：本人稿件全文（优先 R2 解析文本）、题名/摘要/关键词/状态、同期刊政策、已完成审稿的匿名意见、最近一次决定信；支持最近 4 轮追问；不含审稿人身份、编辑机密备注或他人稿件。
 - 检索：全文切块后做中英混合关键词预选，有 AI 时加 `bge-m3` 混合排序；政策复用 `searchPolicyCitations`。
-- 生成：Llama 3.1 8B 带编号引用回答；无 AI 或生成失败时返回相关片段/条款/匿名意见（`mode=extractive`），UI 标注「检索片段」。
+- 生成：Workers AI Llama 3.3 70B 带编号引用回答；无 AI 或生成失败时返回相关片段/条款/匿名意见（`mode=extractive`），UI 标注「检索片段」。
 - 全文未解析时返回 409；本地已验证作者提问 200、非作者 403、短问题 400、未解析 409。
 
 ### 审稿人 AI 审稿任务
@@ -58,12 +58,13 @@
 - 远程 D1 已应用 `0009_agent_tasks.sql`（只建表，未 reset）。
 - Worker 已重新部署（`pnpm deploy:api`，`--env production`），带 `AI` 绑定与 `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL`；`DEEPSEEK_API_KEY` 已在 Cloudflare Production 以 Secret 形式设置。
 - 线上已验证审稿人任务：`reviewer3@vertex.demo` 对 `ms_002` 调用 `review-task`，`provider=deepseek`、`model=deepseek-chat`、`recommendation=major_revision`、5 条原文证据、4 条政策、latency 12.8s、1223 input / 2138 output tokens；审计写入 `agent_tasks`。
+- Workers AI chat 模型已从已下线的 `@cf/meta/llama-3.1-8b-instruct` 切换为 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；线上已验证作者问稿生成中文回答、政策问答 `mode=generated`/`retrieval=semantic`、预审 `mode=generated`。
 - 线上已验证：登录、`/api/auth/me`、CORS 预检。
 
 ## 待办
 
-1. **提交并推送**：改动尚未 commit / push（由用户自己完成）。推送后 Pages 自动重建，生产前端才会出现「AI 审稿草稿」面板。
-2. **推送后验证**：在 `https://petsmetrics.com` 重新登录 → 新建投稿上传 PDF → 详情页 `pending → ready` → 下载原 PDF → 上传损坏 PDF 验证失败与重试；再以作者身份打开种子稿件 `FQ-2026-011`（`ms_004`）验证「AI 投稿助手」生成回答与来源。
+1. **提交并推送**：最新修复尚未 commit / push（由用户自己完成）：Workers AI 模型切换、作者问稿语言约束、预审 JSON/纯文本回退。API 已用最新代码部署，但仓库需要同步；推送后 Pages 会自动重建前端。
+2. **推送后验证**：在 `https://petsmetrics.com` 重新登录 → 新建投稿上传 PDF → 详情页 `pending → ready` → 下载原 PDF → 上传损坏 PDF 验证失败与重试；再以作者身份打开种子稿件 `FQ-2026-011`（`ms_004`）验证「AI 投稿助手」生成中文回答与来源。
 3. **验证审稿人页面**：用 `reviewer3@vertex.demo`（`ms_002` 已接受）打开稿件 → 生成 AI 审稿草稿 → 填入表单；确认生产 UI 正常。
 4. 生产级增强（未做）：Queue + 独立解析服务/Container + OCR；解析进度、死信重试。
 5. Pages 项目里旧的 D1 / R2 / AI 绑定已不再使用，可择机清理。

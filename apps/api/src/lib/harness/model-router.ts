@@ -8,6 +8,8 @@ export interface ChatMessage {
 export interface ChatOptions {
   maxTokens?: number;
   temperature?: number;
+  /** Ask Workers AI to return a JSON object (response_format=json_object). */
+  json?: boolean;
 }
 
 export interface ChatResult {
@@ -49,11 +51,14 @@ export class ModelRouter {
 
     for (const model of this.chatModels) {
       try {
-        const result = await this.ai.run(model, {
+        const inputs: Record<string, unknown> = {
           messages,
           max_tokens: options.maxTokens ?? 700,
           temperature: options.temperature ?? 0.2,
-        });
+        };
+        if (options.json) inputs.response_format = { type: 'json_object' };
+
+        const result = await this.ai.run(model, inputs);
         const text = typeof result.response === 'string' ? result.response.trim() : '';
         if (text) return { text, model };
       } catch (error) {

@@ -5,7 +5,8 @@ pages_build_output_dir = "./out"
 # Set JWT_SECRET in the Pages dashboard
 # (Settings -> Environment variables), not in this file.
 [vars]
-AI_CHAT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+AI_CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+AI_CHAT_FALLBACK_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 AI_EMBEDDING_MODEL = "@cf/baai/bge-m3"
 RAG_SCAN_LIMIT = "4000"
 
