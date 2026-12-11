@@ -19,11 +19,9 @@ export function NewSubmission() {
   const [keywords, setKeywords] = useState('');
   const [articleType, setArticleType] = useState<string>('research');
   const [coverLetter, setCoverLetter] = useState('');
-  const [fullText, setFullText] = useState('');
   const [fileName, setFileName] = useState('');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [extracting, setExtracting] = useState(false);
-  const [extractError, setExtractError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(false);
 
@@ -44,63 +42,32 @@ export function NewSubmission() {
     );
   }
 
-  const onFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+  const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     setFileName(file.name);
     setPdfFile(null);
-    setExtracting(true);
-    setExtractError(null);
-    setFullText('');
+    setFileError(null);
 
-    try {
-      if (!file.name.toLowerCase().endsWith('.pdf')) {
-        setExtractError(t('new.unsupportedFile'));
-        return;
-      }
-
-      const pdfjsLib = await import('pdfjs-dist');
-      const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-      pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-
-      const data = new Uint8Array(await file.arrayBuffer());
-      const loadingTask = pdfjsLib.getDocument({ data });
-      const pdf = await loadingTask.promise;
-      const pages: string[] = [];
-
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        const page = await pdf.getPage(pageNumber);
-        const content = await page.getTextContent();
-        const text = content.items
-          .map((item) => ('str' in item ? item.str : ''))
-          .join(' ')
-          .trim();
-        if (text) pages.push(`[[PAGE:${pageNumber}]]\n${text}`);
-      }
-
-      await loadingTask.destroy();
-      const extracted = pages.join('\n\n').trim();
-      if (!extracted) {
-        setExtractError(t('new.pdfEmpty'));
-      } else {
-        setPdfFile(file);
-        setFullText(extracted);
-      }
-    } catch (extractFailure) {
-      console.error(extractFailure);
-      setExtractError(t('new.extractError'));
-    } finally {
-      setExtracting(false);
+    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+      setFileError(t('new.unsupportedFile'));
+      return;
     }
+    if (file.size === 0) {
+      setFileError(t('new.pdfRequired'));
+      return;
+    }
+
+    setPdfFile(file);
   };
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!boot.activeTenant || !journalId) return;
 
-    if (!pdfFile || !fullText.trim()) {
-      setExtractError(t('new.pdfRequired'));
+    if (!pdfFile) {
+      setFileError(t('new.pdfRequired'));
       return;
     }
 
@@ -115,7 +82,6 @@ export function NewSubmission() {
       form.append('keywords', keywords);
       form.append('articleType', articleType);
       form.append('coverLetter', coverLetter);
-      form.append('fullText', fullText.trim());
       form.append('file', pdfFile, pdfFile.name);
 
       const result = await api.createManuscript(form);
@@ -218,33 +184,17 @@ export function NewSubmission() {
               type="file"
               accept=".pdf,application/pdf"
               required
-              onChange={(event) => void onFileChange(event)}
+              onChange={onFileChange}
             />
             <small>{t('new.fullTextHint')}</small>
           </label>
 
           {fileName && <p className="muted">{t('new.fileSelected', { name: fileName })}</p>}
-          {extracting && <p className="muted">{t('new.extracting')}</p>}
-          {extractError && <p className="form-error">{extractError}</p>}
-
-          {fullText && !extracting && (
-            <>
-              <p className="muted">{t('new.fullTextReady', { n: fullText.length })}</p>
-              <label className="field">
-                <span>{t('new.fullTextPreview')}</span>
-                <textarea
-                  rows={10}
-                  value={fullText}
-                  onChange={(event) => setFullText(event.target.value)}
-                />
-              </label>
-            </>
-          )}
-
+          {fileError && <p className="form-error">{fileError}</p>}
           {error && <p className="form-error">{t('new.error')}</p>}
 
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={submitting || extracting}>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
               {submitting ? t('new.submitting') : t('new.submit')}
             </button>
             <Link to="/manuscripts" className="btn btn-outline">

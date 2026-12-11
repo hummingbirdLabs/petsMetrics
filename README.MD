@@ -2,19 +2,19 @@
 
 一个部署在 Cloudflare Pages 上的学术出版 SaaS 演示系统。覆盖「期刊站点 → 作者投稿 → 编辑初审 → 同行评审 → 编辑决定 → 出版发布」的主链路，并演示多租户隔离、角色权限与中英双语界面。
 
-当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传 PDF 且解析成功后投稿、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
+当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传 PDF 即投稿（后台异步解析、失败可重试）、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
 
 本仓库原为 City Nature Handbook（petsMetrics），现已整体替换为 Future Vertex；Git 历史与 Cloudflare Pages 项目保留。
 
 - 线上地址：https://petsmetrics.com （预览：https://petsmetrics.pages.dev）
-- 部署方式：Cloudflare Pages Git 集成（`main` 分支自动构建部署）
+- 部署方式：前端走 Cloudflare Pages Git 集成（`main` 分支自动构建）；API 是独立 Worker `petsmetrics-api`，部署在 `api.petsmetrics.com`，用 `pnpm deploy:api` 发布。
 
 ## 项目意图（先读）
 
 这个仓库是一个**面向学术出版场景的 SaaS 技术演示**，不是生产系统。它想回答三个问题：
 
 1. **业务**：Future Vertex 这类学术出版平台的核心链路是什么？——期刊站点、作者投稿、编辑初审、同行评审、编辑决定、出版发布，以及多租户、角色权限、中英双语。
-2. **工程**：这套系统能否用 Cloudflare 原生能力低成本跑起来？——Pages + Pages Functions + D1 + 同源 Cookie，无 ORM、无独立服务器。
+2. **工程**：这套系统能否用 Cloudflare 原生能力低成本跑起来？——Pages + 独立 API Worker + D1 + R2，无 ORM、无自建服务器。
 3. **AI**：AI Agent 和 RAG 应该长在哪？——长在稳定的工作流和可审计的工具接口之上。当前已实现审稿人推荐、期刊政策问答、知识库 RAG 和只读编辑 Agent Harness：Agent 能读取稿件、匿名审稿意见、政策和知识库文档，生成分析与决定信草稿，但写操作仍然必须由编辑人工提交。
 
 行业参照是 ScholarOne / Editorial Manager 这类稿件与同行评审管理系统（Editorial Management System，不是 AI Agent）。它们是编辑部的 system of record；本项目的策略是先把这个 system of record 做对，再用 AI 做差异化，而不是用 Agent 替代流程和权限。
@@ -22,8 +22,8 @@
 **当前边界：**
 
 - 已完成 P0：登录、租户切换、稿件列表/详情、编辑工作台、中英双语。
-- 已完成 P1-lite：作者投稿（PDF 必填 + 元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
-- 已完成 P3-lite：作者投稿时必须上传 PDF 且解析成功，审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
+- 已完成 P1-lite：作者投稿（PDF 必填 + R2 + 异步解析 + 元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
+- 已完成 P3-lite：作者上传 PDF 即投稿成功、后台异步解析与失败重试、审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
 - 尚未实现：PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、可自主执行写操作的 Agent、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务。
 - 非目标：复刻 ScholarOne 全部功能、真实支付/Crossref、微服务/K8s、多区域容灾、无审批的自主 Agent。
 
@@ -32,7 +32,7 @@
 如果你是被要求“审阅这个工程目前的能力”，按下面的顺序读，不要先改代码：
 
 1. 读本节 →「项目意图」→「给后续 AI 协作者」→「路线图」，建立目标与边界。
-2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` + `0006_manuscript_file.sql` + `0007_manuscript_files.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
+2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` + `0006_manuscript_file.sql` + `0007_manuscript_files.sql` + `0008_parse_status.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
 3. 核对 AI 能力时，必须区分「语义/LLM 路径」与「无绑定回退」（关键词匹配、条款提取、规则 Agent）。本地默认没有 Workers AI binding，`mode` / `method` / `retrieval` 字段会暴露真实路径。
 4. 核对多租户与权限时，检查每条 SQL 是否带 `tenant_id`、每个写接口是否服务端校验 membership 与角色。
 5. 用 `pnpm typecheck && pnpm build` 验证可构建；需要看页面时用 `pnpm dev`（先 `pnpm db:init`）。
@@ -48,7 +48,7 @@
 | P3-lite AI | 已完成 | PDF 存 R2 + 解析、审稿人 AI 预审、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
 | P4 演示打磨 | 未开始 | 更多种子数据、性能与可访问性 |
 
-已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库和预审的 LLM 分析需要在绑定 `AI` 后才会执行；本地验证覆盖的是关键词/抽取式/规则/启发式回退。PDF 批量入库依赖本地 Python + PyMuPDF，API 本身不解析 PDF；投稿页的 PDF 必须由浏览器解析成功后才能提交。原始 PDF 存在 R2，解析文本存在 R2 的 text object，D1 只存文件元数据和 text key。部署侧仍需创建 D1、R2、绑定 `DB`/`MANUSCRIPTS`、设置 `JWT_SECRET`、绑定 `AI` 并推送 `main`，详见「部署到 Cloudflare Pages」。
+已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库和预审的 LLM 分析需要在绑定 `AI` 后才会执行；本地验证覆盖的是关键词/抽取式/规则/启发式回退。知识库 PDF 批量入库依赖本地 Python + PyMuPDF，`/api/rag` 入库接口只接收文本；投稿页的 PDF 先保存到 R2，再由后台 `unpdf` 解析，解析失败不阻止投稿。原始 PDF 存在 R2，解析文本在解析成功后写入 R2 的 text object，D1 只存文件元数据、解析状态和 text key。部署侧仍需创建 D1、R2、绑定 `DB`/`MANUSCRIPTS`、设置 `JWT_SECRET`、绑定 `AI` 并推送 `main`，详见「部署到 Cloudflare Pages」。
 
 ## 给后续 AI 协作者
 
@@ -57,7 +57,7 @@
 - 多租户是硬约束：所有查询、检索、工具调用都必须带 `tenant_id`，并在服务端校验 membership；RAG 向量检索也必须先做租户过滤。
 - AI 写操作必须 human-in-the-loop：Agent 只能产出建议和草稿；邀请审稿人、编辑决定、发布必须由编辑确认，并写入审计表。
 - Agent 的模型上下文不包含作者身份、已分配审稿人身份和编辑机密备注；候选审稿人姓名/单位仅在审稿人推荐意图下进入 prompt。不要把这三类敏感信息加进 prompt。
-- 技术偏好：Cloudflare 原生（D1 / Workers AI；后续可加 AI Gateway / Vectorize）、同源、无 ORM、最小依赖；不要引入微服务或独立后端。
+- 技术偏好：单仓库 + Cloudflare 原生（D1 / R2 / Workers AI；后续可加 Queue / AI Gateway / Vectorize）、前后端分离部署、无 ORM、最小依赖；不要引入微服务或自建服务器。
 - 下一步优先级：P3 增强（Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、专业查重/AI 检测接入、更多只读工具），或补 P1 增强（邮件通知、修回重投、PDF 校样）。
 - 改动后至少运行 `pnpm typecheck && pnpm build`；涉及页面或 API 时用 `pnpm dev` 做端到端验证。
 
@@ -66,9 +66,9 @@
 | 层 | 选型 |
 | --- | --- |
 | 前端 | Vite + React 19 + React Router 7，自研 CSS 设计系统（学术海军蓝 + 金色） |
-| API | Hono，运行在 Cloudflare Pages Functions |
+| API | Hono，独立部署为 Cloudflare Worker（`api.petsmetrics.com`） |
 | 数据库 | Cloudflare D1（SQLite），手写 SQL，无 ORM |
-| 静态资源 | Cloudflare Pages（构建输出 `out/`），Functions 负责 SPA 回退 |
+| 静态资源 | Cloudflare Pages（构建输出 `out/`），Functions 仅负责 SPA 回退 |
 | 认证 | JWT（WebCrypto HMAC-SHA256）+ HttpOnly Cookie；密码 PBKDF2-SHA256 |
 | AI | Workers AI（`@cf/baai/bge-m3` embedding + `@cf/meta/llama-3.1-8b-instruct`，可选）；审稿人全文预审（启发式 + 可选 LLM）；知识库 RAG（D1 chunk + embedding JSON）；Agent Harness（工具注册 + 模型路由 + 审计）；未绑定时回退关键词检索、条款展示、启发式预审与规则 Agent |
 
@@ -77,23 +77,23 @@
 ```
 petsMetrics/
 ├── apps/
-│   ├── api/                # Hono API
+│   ├── api/                # Hono API，独立部署为 Worker（api.petsmetrics.com）
+│   │   ├── wrangler.toml   # Worker 名称 / D1 / R2 / 自定义域 / Workers AI
 │   │   └── src/
 │   │       ├── index.ts
 │   │       ├── middleware/ # 会话与租户权限
 │   │       ├── routes/     # auth / manuscripts / reviews / decisions / recommendations / policies / rag / precheck / agent
 │   │       ├── data/       # 政策知识库（静态语料）
-│   │       └── lib/        # jwt / password / session / row mapping / recommendation / harness / rag
+│   │       └── lib/        # jwt / password / session / row mapping / recommendation / harness / rag / pdf
 │   └── web/                # React SPA（构建到仓库根目录 out/）
 │       └── src/
 ├── functions/
-│   ├── api/[[path]].ts     # /api/* → Hono
-│   └── [[path]].ts         # SPA 深链回退 + 静态资源放行
+│   └── [[path]].ts         # 仅 SPA 深链回退，不再承载 API
 ├── packages/shared/        # 前后端共享类型
 ├── migrations/             # D1 schema + demo seed + RAG/全文/预审表
 ├── scripts/hash-password.mjs
 ├── scripts/ingest_pdf.py   # 本地批量 PDF 入库
-└── wrangler.toml           # Pages 项目名 / 输出目录 / D1 绑定
+└── wrangler.toml           # Pages 项目名 / 输出目录 / 本地 D1 与 R2 绑定（供 db 命令使用）
 ```
 
 ## 本地开发
@@ -103,20 +103,20 @@ petsMetrics/
 ```bash
 pnpm install
 pnpm db:init          # 初始化本地 D1（schema + 演示数据）
-pnpm dev              # 先构建一次 SPA，再同时启动 Pages Functions(8787) 与 Vite(5173)
+pnpm dev              # 同时启动 API Worker(8787) 与 Vite(5173)
 ```
 
 打开 http://localhost:5173 。
 
 说明：
 
-- `pnpm dev` 会先执行一次 `vite build` 产出 `out/`，因为 `wrangler pages dev out` 需要静态资源与 `functions/` 一起运行；之后页面由 Vite HMR 提供，`/api` 代理到 `127.0.0.1:8787`。
+- `pnpm dev` 会先执行一次 `vite build` 产出 `out/`，随后并行启动 `wrangler dev`（`apps/api/wrangler.toml`，本地 D1/R2）与 Vite；页面由 Vite HMR 提供，`/api` 代理到 `127.0.0.1:8787`。
 - 本地 D1 数据位于 `.wrangler/state/`，`pnpm db:init` 会重置并重新灌入种子数据。
-- 单独启动：`pnpm dev:api` / `pnpm dev:web`。
+- API 的本地密钥放在 `apps/api/.dev.vars`（已 gitignore）；单独启动：`pnpm dev:api` / `pnpm dev:web`。
 
 ### 知识库 RAG 批量入库（PDF）
 
-PDF 解析放在本地脚本里，不塞进 Worker 请求。先保持 API 运行，再执行：
+PDF 解析放在本地脚本里，不塞进 API Worker 请求。先保持 API 运行，再执行：
 
 ```bash
 python -m pip install -r scripts/requirements-rag.txt
@@ -160,7 +160,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 
 ### 端到端演示路径（P1-lite）
 
-1. 作者登录 → 稿件中心 → 新建投稿 → 上传 PDF 并等待解析成功 → 提交后状态为「已投稿」
+1. 作者登录 → 稿件中心 → 新建投稿 → 上传 PDF 即提交成功（状态「已投稿」）→ 详情页后台解析全文，失败可重试
 2. 编辑登录 → 打开该稿件 → 查看「审稿人推荐」→ 邀请同租户审稿人 → 状态变为「审理中」
 3. 审稿人登录 → 打开稿件 → 接受审稿 → AI 预审（总结全文 / 检查 AI 痕迹）→ 填写意见与建议并提交 → 状态变为「审稿完成」
 4. 编辑登录 → 打开稿件 → 提交编辑决定（接收 / 小修 / 大修 / 拒稿）→ 状态推进，并写入流转记录
@@ -174,69 +174,74 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 
 ## 部署到 Cloudflare Pages
 
-这个仓库已关联现有的 Pages 项目 `petsmetrics`，`main` 分支 push 后会自动构建。首次接入新代码时，需要在 Cloudflare Dashboard 完成以下一次性配置：
+这个仓库有两个部署目标：前端 Pages 项目 `petsmetrics`（`main` push 自动构建），后端 Worker `petsmetrics-api`（`api.petsmetrics.com`，`pnpm deploy:api` 发布）。首次接入时按顺序配置：
 
-1. **确认构建配置**（Workers & Pages → petsmetrics → Settings → Builds & deployments）
+1. **确认前端构建配置**（Workers & Pages → petsmetrics → Settings → Builds & deployments）
    - Build command: `pnpm build`
    - Build output directory: `out`
    - Node 版本：22.22.2（`.nvmrc` 已提供；如 Pages 仍用旧版本，在环境变量里加 `NODE_VERSION=22.22.2`）
+   - API 地址已写在 `apps/web/.env.production`（`VITE_API_BASE=https://api.petsmetrics.com`），无需在 Pages 面板额外配置；如需换域名，可在 Pages 环境变量里覆盖 `VITE_API_BASE`。
 
-2. **创建并绑定 D1**（新系统的表结构与旧站完全不同，不复用旧数据）
+2. **创建 D1 与 R2**（新系统的表结构与旧站完全不同，不复用旧数据）
    ```bash
    npx wrangler d1 create vertex-db
-   ```
-   把输出的 `database_id` 填进 [wrangler.toml](./wrangler.toml)，并在 Pages 项目
-   Settings → Bindings 中添加 D1 绑定：变量名 `DB`，指向 `vertex-db`（Production 与 Preview 环境都要加）。
-
-3. **创建并绑定 R2**
-   ```bash
    npx wrangler r2 bucket create vertex-manuscripts
    ```
-   在 Pages 项目 Settings → Bindings 中添加 R2 bucket 绑定：变量名 `MANUSCRIPTS`，指向 `vertex-manuscripts`（Production 与 Preview 环境都要加）。
+   把输出的 `database_id` 同时填进根目录 [wrangler.toml](./wrangler.toml) 和 [apps/api/wrangler.toml](./apps/api/wrangler.toml)。API Worker 的绑定（`DB` / `MANUSCRIPTS`）都在 `apps/api/wrangler.toml` 里，不需要再在 Pages 面板添加。
 
-4. **初始化数据库**
+3. **初始化数据库**
    ```bash
    pnpm db:init:remote
    ```
-   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文、`0006_manuscript_file.sql` 的文件名字段、`0007_manuscript_files.sql` 的 R2 文件元数据表），仅用于演示环境。
+   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文、`0006_manuscript_file.sql` 的文件名字段、`0007_manuscript_files.sql` 的 R2 文件元数据表、`0008_parse_status.sql` 的异步解析状态字段），仅用于演示环境。
 
-5. **设置生产密钥**
+4. **设置 API 密钥**
    ```bash
-   npx wrangler pages secret put JWT_SECRET --project-name petsmetrics
+   npx wrangler secret put JWT_SECRET --config apps/api/wrangler.toml
    ```
-   或在 Pages 项目 Settings → Environment variables 中加密添加 `JWT_SECRET`。
-   `wrangler.toml` 已移除 `JWT_SECRET`，本地开发用 `.dev.vars`。
+   本地开发用 `apps/api/.dev.vars`（已 gitignore）。
+
+5. **部署 API Worker**
+   ```bash
+   pnpm deploy:api
+   ```
+   `apps/api/wrangler.toml` 已声明自定义域 `api.petsmetrics.com`；当 `petsmetrics.com` 的 DNS 在同一个 Cloudflare 账户时，部署会自动创建解析。也可以在 Dashboard → Workers → `petsmetrics-api` → Settings → Domains & Routes 手动绑定。
+   验证：`curl https://api.petsmetrics.com/api/health`。
 
 6. **启用 Workers AI（推荐，可选）**
-   - Pages 项目 Settings → Bindings → Workers AI，变量名填 `AI`。
+   - 在 [apps/api/wrangler.toml](./apps/api/wrangler.toml) 中取消 `[ai]` / `binding = "AI"` 的注释，再执行一次 `pnpm deploy:api`。
+   - 本地开发默认不启用：Workers AI 绑定在 `wrangler dev` 下必须走远程会话，会让本地启动依赖网络和登录。
    - 配好后：审稿人推荐从关键词匹配切换为 `@cf/baai/bge-m3` 语义匹配；政策问答和知识库问答用 embedding 检索 + `@cf/meta/llama-3.1-8b-instruct` 生成带引用的回答；编辑 Agent 使用同一模型生成分析与决定信草稿。
    - 不配置也能运行：推荐显示「关键词匹配」，问答显示检索条款/片段与来源，Agent 显示「规则分析」。
-   - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL` 覆盖；默认值在 `wrangler.toml`。
-   - PDF 入库脚本在本地或 CI 运行，不在 Pages 请求里解析 PDF；线上投稿由浏览器解析 PDF，再把原文件和抽取文本一起上传。
+   - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL` 覆盖；默认值在 `apps/api/wrangler.toml`。
+   - 知识库 PDF 入库脚本在本地或 CI 运行；线上投稿把 PDF 原文件存入 R2，详情页调用 `POST /api/manuscripts/:id/parse` 由 Worker 内的 `unpdf` 异步解析，抽取文本写回 R2，解析失败可重试，审稿人始终能下载原 PDF。
 
-7. **推送代码**
+7. **推送前端**
    ```bash
    git push origin main
    ```
-   Pages 会自动重新构建并发布到 https://petsmetrics.com 。
+   Pages 会自动重新构建并发布到 https://petsmetrics.com ；生产构建读取 `apps/web/.env.production`，API 请求指向 `https://api.petsmetrics.com`。
+
+**上线顺序：先部署 API 并确认 `/api/health` 可访问，再推送前端。** 反过来会让页面先去请求一个还不存在的 API。
 
 手动部署（不走 Git 集成时）：
 
 ```bash
-pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetrics
+pnpm deploy:api   # wrangler deploy --config apps/api/wrangler.toml
+pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsmetrics
 ```
 
-### 路由说明
+### 路由与跨域
 
-- `functions/api/[[path]].ts` 处理所有 `/api/*` 请求（Hono）。
-- `functions/[[path]].ts` 对无扩展名的 GET 请求回退到 `index.html`，保证 React Router 深链可用；静态资源直接 `next()` 放行。
-- 本地 `wrangler pages dev out` 与线上 Pages 使用同一套 Functions 代码路径。
+- Pages 只服务 SPA 静态资源；`functions/[[path]].ts` 对无扩展名的 GET 请求回退到 `index.html`，保证 React Router 深链可用。
+- 所有 `/api/*` 由独立 Worker 的 Hono 处理；CORS 只允许 `petsmetrics.com`、`www.petsmetrics.com`、`*.petsmetrics.pages.dev` 和本地 `5173`，并允许携带 Cookie。
+- `petsmetrics.com` 与 `api.petsmetrics.com` 属于同一个站点（same-site），登录 Cookie 保持 `HttpOnly + SameSite=Lax`，生产环境自动加 `Secure`，不需要改成 `SameSite=None`。
 
 ## 设计要点
 
 - **多租户**：`tenants → journals → manuscripts` 全链路带 `tenant_id`；服务端对每个请求做 membership 校验，不依赖前端传参。租户切换会重新签发 JWT 并重置期刊筛选。
 - **角色最小权限**：编辑/主编/平台管理员看全量；作者只看自己的稿件；审稿人只看被分配的稿件。详情接口对作者与审稿人隐藏审稿人身份和编辑机密备注。
-- **同源架构**：SPA 与 API 同一个 Pages 域名，Cookie 为 `HttpOnly + SameSite=Lax`，生产环境自动加 `Secure`，不需要 CORS。
+- **前后端分离部署**：SPA 在 Pages，API 在 `api.petsmetrics.com` 的独立 Worker；同站点但跨源，Worker 开启带 credentials 的 CORS。Cookie 为 `HttpOnly + SameSite=Lax`（跨子域仍属 same-site），生产环境自动加 `Secure`。
 - **无 ORM**：SQL 全部显式书写并参数绑定，便于在 D1 上审阅与优化索引。
 - **知识库 RAG**：`rag_documents` / `rag_chunks` 都带 `tenant_id`；切块保留章节和页码；检索先做租户/期刊过滤，再做关键词 + 可选 embedding 的混合排序；D1 版本面向演示规模，生产应换 Vectorize。
 - **全文预审**：`manuscript_text` 存全文，`precheck_runs` 存审计；启发式统计 + 可选 LLM 分析；只读、按“编辑或被分配审稿人”授权，所有结果要求人工复核。
@@ -245,7 +250,7 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
 
 ## 路线图
 
-- **P1 · 评审工作流（P1-lite 已完成）**：已实现 PDF 必填投稿、PDF 存 R2、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与审计。剩余：PDF 校样、邮件通知与催审、修回重投、可配置审稿表单。
+- **P1 · 评审工作流（P1-lite 已完成）**：已实现 PDF 必填投稿、PDF 存 R2、后台异步解析与重试、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与审计。剩余：PDF 校样、邮件通知与催审、修回重投、可配置审稿表单。
 - **P2 · 出版生产**：JATS XML 生成、DOI mock 注册、卷期编排、期刊站点与品牌配置。
 - **P3 · AI 辅助（P3-lite 已完成）**：已实现审稿人推荐、期刊政策问答（语义检索 + LLM 生成 + 引用）、知识库 RAG（文档入库 + 混合检索 + 引用）、只读编辑 Agent Harness（工具注册 + 模型路由 + 审计 + 决定信草稿 + 人工确认）。剩余：Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、更多只读工具。
 - **P4 · 演示打磨**：更多种子数据、性能与可访问性检查。
@@ -254,7 +259,7 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
 
 - **已实现：审稿人推荐**
   - 数据：`reviewer_profiles` 存审稿人 expertise 与 recent topics；未配置 AI 时直接用于关键词匹配。
-  - 语义路径：Pages 绑定 Workers AI 后，用 `@cf/baai/bge-m3` 生成稿件与审稿人画像的 embedding，余弦相似度排序；画像向量缓存在 D1，避免重复调用。
+  - 语义路径：API Worker 绑定 Workers AI 后，用 `@cf/baai/bge-m3` 生成稿件与审稿人画像的 embedding，余弦相似度排序；画像向量缓存在 D1，避免重复调用。
   - 规则：同租户过滤、排除作者本人、同单位利益冲突、已邀请或已分配审稿人；结果带匹配理由和当前审稿负荷。
   - 回退：没有 AI 绑定时自动使用关键词匹配，API 与 UI 都会标明 `lexical`，不会伪装成语义结果。
 - **已实现：期刊政策问答**
@@ -269,11 +274,12 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
   - 检索：先按租户/期刊过滤，再做关键词（中英混合分词）+ 可选 `bge-m3` embedding 余弦的混合排序；默认 top 6，低于阈值不返回。
   - 生成：`POST /api/rag/ask` 用 Llama 基于编号片段生成回答，要求 `[1][2]` 引用；没有 AI 时返回片段与来源，`mode=extractive`。
   - 边界：D1 版本每次最多扫描 4000 个 chunk，适合演示/中小知识库；大规模语料应接 Vectorize。
-- **已实现：作者 PDF 投稿 + 审稿人 AI 预审**
-  - 作者投稿必须上传 PDF，浏览器解析文字成功后才能提交；解析失败会阻止投稿。扫描版 PDF 需要先 OCR。
-  - 原始 PDF 存入 R2（`manuscripts/{tenant}/{manuscript}/v1/original.pdf`），解析文本存入同目录 `extracted.txt`；D1 的 `manuscript_files` 记录文件名、大小和 R2 key。
-  - 作者、编辑和被分配审稿人可通过 `/api/manuscripts/:id/file` 下载原始 PDF。
-  - 审稿人（被分配）和编辑可对全文运行预审：全文摘要 + 疑似 AI 写作信号（重复句、模板化表达、句长异常）。
+- **已实现：作者 PDF 投稿 + 异步解析 + 审稿人 AI 预审**
+  - 作者上传 PDF 即投稿成功，原文件立即存入 R2；解析在后台进行，失败不阻止投稿和审稿。
+  - 解析状态：`pending → parsing → ready / failed`；失败可在稿件详情页重试。
+  - 原始 PDF 存入 R2（`manuscripts/{tenant}/{manuscript}/v1/original.pdf`）；解析成功后，文本写入 `extracted.txt`；D1 的 `manuscript_files` 记录文件名、大小、R2 key 和解析状态。
+  - 作者、编辑和被分配审稿人可通过 `/api/manuscripts/:id/file` 下载原始 PDF，始终不受解析状态影响。
+  - AI 预审只在解析状态为 `ready` 时可用；解析失败时审稿人仍可下载原 PDF 人工审稿。
   - 有 AI：先分块摘要，再用 Llama 输出结构化摘要、信号、置信度和风险提示；无 AI：返回启发式统计与抽取式摘要，`mode=heuristic`。
   - 权限：编辑或被分配的审稿人可调用；作者不能调用。审计写入 `precheck_runs`。
   - 边界：这不是查重，也不是可靠的 AI 检测；信号只能作为辅助，不能作为拒稿依据。
@@ -291,8 +297,8 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
 ## 常见问题
 
 - **Pages 构建报 `next: not found`**：项目仍在用 Next.js 框架预设。把 Build command 改为 `pnpm build`，Build output directory 改为 `out`。
-- **登录接口返回 500**：Pages 项目没有设置 `JWT_SECRET`。执行 `npx wrangler pages secret put JWT_SECRET --project-name petsmetrics`，或在 Dashboard 的环境变量中加密添加。
-- **出现 `DB is not defined` 或 D1 相关报错**：Pages 项目 Bindings 中没有名为 `DB` 的 D1 绑定，或只配了 Production、没配 Preview。
+- **登录接口返回 500**：API Worker 没有设置 `JWT_SECRET`。执行 `npx wrangler secret put JWT_SECRET --config apps/api/wrangler.toml`，或在 Dashboard → Workers → `petsmetrics-api` → Settings → Variables 中加密添加。
+- **出现 `DB is not defined` 或 D1 相关报错**：`apps/api/wrangler.toml` 里的 `DB` 绑定没有生效，或 deployment 与配置不一致；重新执行 `pnpm deploy:api`。
 - **深链 404**：确认 `functions/[[path]].ts` 已随仓库部署，且 Build output directory 指向仓库根目录的 `out/`。
 - **本地首次启动失败**：先确认 `pnpm db:init` 已执行；`pnpm dev` 会自动先构建一次 `out/`，无需手动 build。
 - **审稿人推荐显示“关键词匹配”**：Pages 项目没有绑定 Workers AI。添加变量名为 `AI` 的 Workers AI binding 后会自动切换为语义匹配；不配置也可正常演示。
@@ -302,16 +308,17 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
 - **PDF 入库报错**：确认已安装 `scripts/requirements-rag.txt`、API 正在运行、账号有编辑权限；PDF 解析在本地脚本里完成，不在 Pages 请求里。
 - **Agent 审计在哪看**：编辑账号调用 `GET /api/agent/runs?tenantId=...&manuscriptId=...`，返回最近 20 次运行的模型、工具轨迹和延迟。
 - **AI 预审显示“启发式分析”或没有信号**：本地没有绑定 `AI`，系统只做重复句、模板词、句长等启发式统计；没有信号不代表稿件一定不是 AI 写作。绑定 `AI` 后会增加 LLM 全文摘要和结构化信号。
-- **作者上传 PDF 失败**：只支持 PDF；扫描版 PDF 需要先 OCR；解析成功后才能提交。稿件 PDF 不做应用层字符数限制；超大 PDF 受浏览器内存和 Cloudflare 请求体上限约束。原始 PDF 存 R2，解析文本存 R2。
+- **作者上传 PDF 失败**：只支持 PDF；上传成功即投稿成功，后台解析失败不影响审稿，可在稿件详情页重试。稿件 PDF 不做应用层字符数限制；超大 PDF 受 Cloudflare 请求体/Worker 内存约束。原始 PDF 存 R2，解析文本在解析成功后写入 R2。
 - **审稿人看不到 AI 预审**：只有编辑或被分配的审稿人可以使用；作者不能调用；稿件还必须已有全文。
 
 ## 常用命令
 
 ```bash
-pnpm typecheck        # 全仓库类型检查（含 Pages Functions）
+pnpm typecheck        # 全仓库类型检查（web / api / shared）
 pnpm build            # 构建 SPA 到根目录 out/
-pnpm dev              # 本地全栈开发
-pnpm deploy           # 构建并手动部署到 Pages 项目 petsmetrics
+pnpm dev              # 本地全栈开发（API Worker + Vite）
+pnpm deploy           # 构建并手动部署 SPA 到 Pages 项目 petsmetrics
+pnpm deploy:api       # 部署 API Worker 到 api.petsmetrics.com
 pnpm db:init          # 重置本地 D1（schema + demo data + RAG/审计表）
 pnpm db:init:remote   # 重置线上 D1（危险，仅演示）
 node scripts/hash-password.mjs <password>   # 生成 seed 用的密码哈希

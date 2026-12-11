@@ -9,13 +9,14 @@
   },
   "scripts": {
     "dev": "pnpm --filter @vertex/web build && pnpm -r --parallel dev",
-    "dev:api": "wrangler pages dev out --port 8787 --persist-to .wrangler/state",
+    "dev:api": "wrangler dev --config apps/api/wrangler.toml --port 8787 --persist-to .wrangler/state",
     "dev:web": "pnpm --filter @vertex/web dev",
     "build": "pnpm --filter @vertex/web build",
     "typecheck": "pnpm -r typecheck",
-    "db:init": "wrangler d1 execute vertex-db --local --yes --file=migrations/0000_reset.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0001_schema.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0002_seed.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0003_rag.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0004_precheck.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0005_seed_fulltext.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0006_manuscript_file.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0007_manuscript_files.sql",
-    "db:init:remote": "wrangler d1 execute vertex-db --remote --yes --file=migrations/0000_reset.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0001_schema.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0002_seed.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0003_rag.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0004_precheck.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0005_seed_fulltext.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0006_manuscript_file.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0007_manuscript_files.sql",
-    "deploy": "pnpm build && wrangler pages deploy out --project-name petsmetrics"
+    "db:init": "wrangler d1 execute vertex-db --local --yes --file=migrations/0000_reset.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0001_schema.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0002_seed.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0003_rag.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0004_precheck.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0005_seed_fulltext.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0006_manuscript_file.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0007_manuscript_files.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0008_parse_status.sql",
+    "db:init:remote": "wrangler d1 execute vertex-db --remote --yes --file=migrations/0000_reset.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0001_schema.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0002_seed.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0003_rag.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0004_precheck.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0005_seed_fulltext.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0006_manuscript_file.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0007_manuscript_files.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0008_parse_status.sql",
+    "deploy": "pnpm build && wrangler pages deploy out --project-name petsmetrics",
+    "deploy:api": "wrangler deploy --config apps/api/wrangler.toml"
   },
   "devDependencies": {
     "wrangler": "^4.20.0"

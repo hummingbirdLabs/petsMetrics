@@ -1,0 +1,30 @@
+name = "petsmetrics-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-26"
+
+# The API lives on its own subdomain so the frontend can stay on Pages.
+# Requires petsmetrics.com to be an active zone in the same Cloudflare account;
+# `wrangler deploy` creates the DNS record for the custom domain.
+routes = [
+  { pattern = "api.petsmetrics.com", custom_domain = true }
+]
+
+[vars]
+AI_CHAT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+AI_EMBEDDING_MODEL = "@cf/baai/bge-m3"
+RAG_SCAN_LIMIT = "4000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vertex-db"
+database_id = "54be99f4-7ef2-4f6b-9c9d-5fe890701462"
+
+[[r2_buckets]]
+binding = "MANUSCRIPTS"
+bucket_name = "vertex-manuscripts"
+
+# Workers AI is optional. Uncomment to enable AI features in production.
+# Local `wrangler dev` would then require a remote session (network + login),
+# so keep it commented out for offline-friendly local development.
+# [ai]
+# binding = "AI"

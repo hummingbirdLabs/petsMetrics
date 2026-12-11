@@ -25,13 +25,19 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, { credentials: 'include', ...init, headers });
+  const res = await fetch(apiUrl(path), { credentials: 'include', ...init, headers });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new ApiError(body.error ?? `HTTP ${res.status}`, res.status);
@@ -175,4 +181,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  parseManuscript: (manuscriptId: string) =>
+    request<{ status: string; totalPages?: number; chars?: number }>(
+      `/api/manuscripts/${manuscriptId}/parse`,
+      { method: 'POST' },
+    ),
 };

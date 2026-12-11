@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import auth from './routes/auth';
 import manuscripts from './routes/manuscripts';
@@ -14,6 +15,31 @@ import { sessionMiddleware } from './middleware/session';
 import type { AppEnv } from './types';
 
 const app = new Hono<AppEnv>();
+
+const WEB_ORIGINS = [
+  'https://petsmetrics.com',
+  'https://www.petsmetrics.com',
+  'https://petsmetrics.pages.dev',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+app.use(
+  '/api/*',
+  cors({
+    origin: (origin) => {
+      if (!origin) return undefined;
+      if (WEB_ORIGINS.includes(origin) || origin.endsWith('.petsmetrics.pages.dev')) {
+        return origin;
+      }
+      return undefined;
+    },
+    credentials: true,
+    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type'],
+    maxAge: 86400,
+  }),
+);
 
 app.use('/api/*', sessionMiddleware);
 

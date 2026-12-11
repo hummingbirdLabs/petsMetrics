@@ -134,6 +134,8 @@ export interface ManuscriptDetailResponse {
     name: string;
     size: number;
     version: number;
+    parseStatus: 'pending' | 'parsing' | 'ready' | 'failed';
+    parseError: string | null;
   } | null;
   permissions: {
     viewerRole: string;
@@ -141,6 +143,7 @@ export interface ManuscriptDetailResponse {
     canDecide: boolean;
     canInviteReviewers: boolean;
     canPrecheck: boolean;
+    canParse: boolean;
     myReviewId: string | null;
     myReviewStatus: ReviewStatus | null;
   };

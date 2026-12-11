@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type {
@@ -8,7 +8,7 @@ import type {
   ReviewerOption,
   ReviewerRecommendationResponse,
 } from '@vertex/shared';
-import { api, ApiError } from '../api';
+import { api, apiUrl, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Icon } from '../components/Icon';
@@ -141,7 +141,7 @@ export function ManuscriptDetail() {
           {file && (
             <a
               className="btn btn-outline btn-sm"
-              href={`/api/manuscripts/${manuscript.id}/file`}
+              href={apiUrl(`/api/manuscripts/${manuscript.id}/file`)}
               target="_blank"
               rel="noreferrer"
             >
@@ -158,6 +158,15 @@ export function ManuscriptDetail() {
             <ReviewerTaskPanel
               reviewId={myReviewId}
               status={myReviewStatus}
+              onDone={refresh}
+            />
+          )}
+
+          {file && (
+            <ParsePanel
+              manuscriptId={manuscript.id}
+              file={file}
+              canParse={permissions.canParse}
               onDone={refresh}
             />
           )}
@@ -1077,6 +1086,126 @@ function EditorAgentPanel({
           <p className="assistant-disclaimer">{t('agent.disclaimer')}</p>
         </div>
       )}
+    </section>
+  );
+}
+
+function ParsePanel({
+  manuscriptId,
+  file,
+  canParse,
+  onDone,
+}: {
+  manuscriptId: string;
+  file: NonNullable<ManuscriptDetailResponse['file']>;
+  canParse: boolean;
+  onDone: () => void;
+}) {
+  const { t } = useI18n();
+  const [status, setStatus] = useState(file.parseStatus);
+  const [error, setError] = useState<string | null>(file.parseError);
+  const [running, setRunning] = useState(false);
+  const [stalled, setStalled] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    setStatus(file.parseStatus);
+    setError(file.parseError);
+  }, [file.parseStatus, file.parseError]);
+
+  useEffect(() => {
+    if (canParse && file.parseStatus === 'pending' && !started.current) {
+      started.current = true;
+      void run();
+    }
+  }, [canParse, file.parseStatus]);
+
+  useEffect(() => {
+    if (status !== 'parsing') {
+      setStalled(false);
+      return;
+    }
+    const timer = setTimeout(() => setStalled(true), 90_000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'parsing') return;
+    const timer = setInterval(onDone, 2500);
+    return () => clearInterval(timer);
+  }, [status, onDone]);
+
+  async function run() {
+    setRunning(true);
+    setStatus('parsing');
+    setError(null);
+    setStalled(false);
+    try {
+      await api.parseManuscript(manuscriptId);
+      setStatus('ready');
+      onDone();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409) {
+        setStatus('parsing');
+        return;
+      }
+      setStatus('failed');
+      setError(t('parse.failedHint'));
+      onDone();
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <section className="card action-panel">
+      <header className="card-head">
+        <div>
+          <h3>{t('parse.title')}</h3>
+          <p>
+            {file.name} · {Math.max(1, Math.round(file.size / 1024))} KB
+          </p>
+        </div>
+      </header>
+
+      {status === 'ready' && (
+        <div className="state-card state-card-inline">
+          <Icon name="file" size={18} />
+          <p>{t('parse.ready')}</p>
+        </div>
+      )}
+
+      {status === 'parsing' && (
+        <div className="state-card state-card-inline">
+          <span className="spinner" />
+          <p>{stalled ? t('parse.stalled') : t('parse.parsing')}</p>
+        </div>
+      )}
+
+      {status === 'pending' && (
+        <p className="muted">{canParse ? t('parse.pending') : t('parse.wait')}</p>
+      )}
+
+      {status === 'failed' && (
+        <div>
+          <p className="form-error">{error ?? t('parse.failedHint')}</p>
+          <p className="muted">{t('parse.failedHelp')}</p>
+        </div>
+      )}
+
+      {(status === 'pending' || status === 'failed' || (status === 'parsing' && stalled)) &&
+        canParse && (
+          <div className="action-row">
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={running}
+              onClick={() => void run()}
+            >
+              {status === 'pending' ? t('parse.run') : t('parse.retry')}
+            </button>
+          </div>
+        )}
     </section>
   );
 }

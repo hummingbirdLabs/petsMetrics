@@ -14,6 +14,7 @@ import { isEditorRole, roleInTenant } from '../lib/session';
 import { mapDetail, mapSummary, SUMMARY_COLUMNS } from '../lib/manuscripts';
 import type { ManuscriptDetailRow, ManuscriptListRow } from '../lib/manuscripts';
 import { recordActivity } from '../lib/activity';
+import { extractPdfText } from '../lib/pdf';
 import { requireTenantAccess, requireUser } from '../middleware/session';
 
 const manuscripts = new Hono<AppEnv>();
@@ -219,14 +220,21 @@ manuscripts.get('/manuscripts/:id', async (c) => {
     .bind(row.id)
     .first<{ ok: number }>();
   const fileRow = await c.env.DB.prepare(
-    `SELECT file_name, size, version, text_key
+    `SELECT file_name, size, version, text_key, parse_status, parse_error
      FROM manuscript_files
      WHERE manuscript_id = ? AND tenant_id = ?
      ORDER BY version DESC, created_at DESC
      LIMIT 1`,
   )
     .bind(row.id, row.tenant_id)
-    .first<{ file_name: string; size: number; version: number; text_key: string | null }>();
+    .first<{
+      file_name: string;
+      size: number;
+      version: number;
+      text_key: string | null;
+      parse_status: string;
+      parse_error: string | null;
+    }>();
 
   return c.json({
     manuscript: mapDetail({ ...row, review_count: reviews.length, reviews_completed: reviewsCompleted }),
@@ -235,7 +243,13 @@ manuscripts.get('/manuscripts/:id', async (c) => {
     activities,
     hasFullText: Boolean(fileRow?.text_key || fullTextRow),
     file: fileRow
-      ? { name: fileRow.file_name, size: fileRow.size, version: fileRow.version }
+      ? {
+          name: fileRow.file_name,
+          size: fileRow.size,
+          version: fileRow.version,
+          parseStatus: fileRow.parse_status,
+          parseError: fileRow.parse_error,
+        }
       : null,
     permissions: {
       viewerRole: role,
@@ -243,6 +257,7 @@ manuscripts.get('/manuscripts/:id', async (c) => {
       canDecide: isEditor,
       canInviteReviewers: isEditor,
       canPrecheck: isEditor || Boolean(myReview && myReview.status !== 'declined'),
+      canParse: isEditor || isAuthor,
       myReviewId: myReview?.id ?? null,
       myReviewStatus: myReview?.status ?? null,
     },
@@ -274,7 +289,6 @@ manuscripts.post('/manuscripts', async (c) => {
   const title = formString(form, 'title');
   const abstract = formString(form, 'abstract');
   const articleType = (formString(form, 'articleType') || 'research') as ArticleType;
-  const fullText = formString(form, 'fullText');
   const pdfEntry = form.get('file');
   if (!pdfEntry || typeof pdfEntry === 'string') {
     return c.json({ error: 'pdf_required' }, 400);
@@ -298,9 +312,6 @@ manuscripts.post('/manuscripts', async (c) => {
   }
   if (!pdf.name.toLowerCase().endsWith('.pdf') && pdf.type !== 'application/pdf') {
     return c.json({ error: 'pdf_required' }, 400);
-  }
-  if (!fullText) {
-    return c.json({ error: 'pdf_parse_required' }, 400);
   }
 
   const journal = await c.env.DB.prepare(
@@ -336,16 +347,11 @@ manuscripts.post('/manuscripts', async (c) => {
   const fileId = crypto.randomUUID();
 
   const pdfKey = `manuscripts/${tenantId}/${id}/v1/original.pdf`;
-  const textKey = `manuscripts/${tenantId}/${id}/v1/extracted.txt`;
 
   try {
     await c.env.MANUSCRIPTS.put(pdfKey, pdf.stream(), {
       httpMetadata: { contentType: pdf.type || 'application/pdf' },
       customMetadata: { tenantId, manuscriptId: id, kind: 'manuscript' },
-    });
-    await c.env.MANUSCRIPTS.put(textKey, fullText, {
-      httpMetadata: { contentType: 'text/plain; charset=utf-8' },
-      customMetadata: { tenantId, manuscriptId: id, kind: 'extracted-text' },
     });
   } catch (error) {
     console.error('r2 upload failed', error);
@@ -361,16 +367,16 @@ manuscripts.post('/manuscripts', async (c) => {
     ).bind(id, tenantId, journalId, user.id, code, title, abstract, keywords, articleType, coverLetter, now, now, now),
     c.env.DB.prepare(
       `INSERT INTO manuscript_files
-         (id, tenant_id, manuscript_id, kind, file_name, content_type, size, storage_key, text_key,
+         (id, tenant_id, manuscript_id, kind, file_name, content_type, size, storage_key,
           version, uploaded_by, created_at)
-       VALUES (?, ?, ?, 'manuscript', ?, ?, ?, ?, ?, 1, ?, ?)`,
-    ).bind(fileId, tenantId, id, pdf.name, pdf.type || 'application/pdf', pdf.size, pdfKey, textKey, user.id, now),
+       VALUES (?, ?, ?, 'manuscript', ?, ?, ?, ?, 1, ?, ?)`,
+    ).bind(fileId, tenantId, id, pdf.name, pdf.type || 'application/pdf', pdf.size, pdfKey, user.id, now),
   ];
 
   try {
     await c.env.DB.batch(statements);
   } catch (error) {
-    await c.env.MANUSCRIPTS.delete([pdfKey, textKey]);
+    await c.env.MANUSCRIPTS.delete(pdfKey);
     throw error;
   }
 
@@ -384,6 +390,98 @@ manuscripts.post('/manuscripts', async (c) => {
   });
 
   return c.json({ id, code }, 201);
+});
+
+manuscripts.post('/manuscripts/:id/parse', async (c) => {
+  const user = requireUser(c);
+  const manuscriptId = c.req.param('id');
+  const manuscript = await c.env.DB.prepare(
+    'SELECT id, tenant_id, author_id FROM manuscripts WHERE id = ?',
+  )
+    .bind(manuscriptId)
+    .first<{ id: string; tenant_id: string; author_id: string }>();
+  if (!manuscript) return c.json({ error: 'not_found' }, 404);
+
+  const role = roleInTenant(user, manuscript.tenant_id);
+  if (!role) return c.json({ error: 'forbidden' }, 403);
+  if (!isEditorRole(role) && manuscript.author_id !== user.id) {
+    return c.json({ error: 'forbidden' }, 403);
+  }
+
+  const file = await c.env.DB.prepare(
+    `SELECT id, storage_key, version, parse_status, parse_started_at, text_key
+     FROM manuscript_files
+     WHERE manuscript_id = ? AND tenant_id = ?
+     ORDER BY version DESC, created_at DESC
+     LIMIT 1`,
+  )
+    .bind(manuscriptId, manuscript.tenant_id)
+    .first<{
+      id: string;
+      storage_key: string;
+      version: number;
+      parse_status: string;
+      parse_started_at: string | null;
+      text_key: string | null;
+    }>();
+  if (!file) return c.json({ error: 'file_not_found' }, 404);
+
+  if (file.parse_status === 'ready' && file.text_key) {
+    return c.json({ status: 'ready', already: true });
+  }
+  if (file.parse_status === 'parsing') {
+    const startedAt = file.parse_started_at ? Date.parse(file.parse_started_at) : 0;
+    // A Worker killed by CPU/memory limits leaves the row in "parsing" forever.
+    // Treat an old attempt as stale so the author or editor can retry.
+    const stale = !startedAt || Date.now() - startedAt > 2 * 60 * 1000;
+    if (!stale) return c.json({ error: 'parse_in_progress' }, 409);
+  }
+
+  await c.env.DB.prepare(
+    "UPDATE manuscript_files SET parse_status = 'parsing', parse_error = NULL, parse_started_at = ? WHERE id = ?",
+  )
+    .bind(new Date().toISOString(), file.id)
+    .run();
+
+  try {
+    const object = await c.env.MANUSCRIPTS.get(file.storage_key);
+    if (!object) throw new Error('r2_object_missing');
+
+    const extraction = await extractPdfText(await object.arrayBuffer());
+    if (!extraction.text) throw new Error('no_text_layer');
+
+    const textKey = `manuscripts/${manuscript.tenant_id}/${manuscriptId}/v${file.version}/extracted.txt`;
+    await c.env.MANUSCRIPTS.put(textKey, extraction.text, {
+      httpMetadata: { contentType: 'text/plain; charset=utf-8' },
+      customMetadata: {
+        tenantId: manuscript.tenant_id,
+        manuscriptId,
+        kind: 'extracted-text',
+      },
+    });
+
+    await c.env.DB.prepare(
+      `UPDATE manuscript_files
+       SET parse_status = 'ready', parse_error = NULL, text_key = ?, parsed_at = ?, parser = 'unpdf'
+       WHERE id = ?`,
+    )
+      .bind(textKey, new Date().toISOString(), file.id)
+      .run();
+
+    return c.json({
+      status: 'ready',
+      totalPages: extraction.totalPages,
+      chars: extraction.text.length,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'parse_failed';
+    await c.env.DB.prepare(
+      "UPDATE manuscript_files SET parse_status = 'failed', parse_error = ? WHERE id = ?",
+    )
+      .bind(message.slice(0, 500), file.id)
+      .run();
+    return c.json({ error: 'parse_failed', detail: message.slice(0, 500) }, 422);
+  }
 });
 
 manuscripts.get('/manuscripts/:id/file', async (c) => {
