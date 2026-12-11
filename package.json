@@ -1,35 +1,23 @@
 {
-  "name": "city-nature-handbook",
-  "version": "1.0.0",
+  "name": "future-vertex",
+  "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "node scripts/check-freshness.mjs && node scripts/build-search-index.mjs && next build",
-    "start": "serve out",
-    "typecheck": "tsc --noEmit",
-    "lint": "next lint",
-    "data": "node scripts/build-nature-data.mjs",
-    "names:zh": "node scripts/build-zh-names.mjs",
-    "index": "node scripts/build-search-index.mjs",
-    "validate": "node scripts/validate-data.mjs",
-    "validate:jsonld": "node scripts/validate-jsonld.mjs",
-    "deploy": "npx --yes wrangler@latest pages deploy out --project-name petsmetrics"
+  "type": "module",
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=20"
   },
-  "dependencies": {
-    "next": "^14.2.35",
-    "react": "^18.3.0",
-    "react-dom": "^18.3.0"
+  "scripts": {
+    "dev": "pnpm --filter @vertex/web build && pnpm -r --parallel dev",
+    "dev:api": "wrangler pages dev out --port 8787 --persist-to .wrangler/state",
+    "dev:web": "pnpm --filter @vertex/web dev",
+    "build": "pnpm --filter @vertex/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:init": "wrangler d1 execute vertex-db --local --yes --file=migrations/0000_reset.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0001_schema.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0002_seed.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0003_rag.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0004_precheck.sql && wrangler d1 execute vertex-db --local --yes --file=migrations/0005_seed_fulltext.sql",
+    "db:init:remote": "wrangler d1 execute vertex-db --remote --yes --file=migrations/0000_reset.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0001_schema.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0002_seed.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0003_rag.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0004_precheck.sql && wrangler d1 execute vertex-db --remote --yes --file=migrations/0005_seed_fulltext.sql",
+    "deploy": "pnpm build && wrangler pages deploy out --project-name petsmetrics"
   },
   "devDependencies": {
-    "@types/node": "^20.14.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
-    "autoprefixer": "^10.4.0",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^14.2.35",
-    "postcss": "^8.4.0",
-    "serve": "^14.2.6",
-    "tailwindcss": "^3.4.0",
-    "typescript": "^5.5.0"
+    "wrangler": "^4.20.0"
   }
 }

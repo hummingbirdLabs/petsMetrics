@@ -1,335 +1,312 @@
-# City Nature Handbook
+# Future Vertex · Publishing Cloud
 
-城市野生动物野外指南：把 GBIF + iNaturalist 的开放观测数据在构建时展开成静态页面，回答“这座城市这个月能看到什么、在哪里看、怎么认”，靠自然搜索持续获客，后续把同一份数据打包成 PDF 出售。
+一个部署在 Cloudflare Pages 上的学术出版 SaaS 演示系统。覆盖「期刊站点 → 作者投稿 → 编辑初审 → 同行评审 → 编辑决定 → 出版发布」的主链路，并演示多租户隔离、角色权限与中英双语界面。
 
-**Live:** https://petsmetrics.com (Cloudflare Pages preview: https://petsmetrics.pages.dev)
+当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传全文、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
 
-**当前规模:** 6 个城市、214 个物种页、72 个月度指南、36 个公园页、30 个分组页、72 个可打印清单，共 442 个静态页。
+本仓库原为 City Nature Handbook（petsMetrics），现已整体替换为 Future Vertex；Git 历史与 Cloudflare Pages 项目保留。
 
-## 分阶段目标
+- 线上地址：https://petsmetrics.com （预览：https://petsmetrics.pages.dev）
+- 部署方式：Cloudflare Pages Git 集成（`main` 分支自动构建部署）
 
-| 阶段 | 目标 | 状态 |
-|---|---|---|
-| 第一步 | 数据资料站：数据集 → 静态页面 → 自然流量 | 进行中（P0 已完成） |
-| 第二步 | 部署到 Cloudflare Pages | 待执行（部署动作由用户完成） |
-| 第三步 | 用 Creem 售卖 PDF | 未开始（架构上预留） |
+## 项目意图（先读）
 
-### 第一步 — 数据资料站
+这个仓库是一个**面向学术出版场景的 SaaS 技术演示**，不是生产系统。它想回答三个问题：
 
-- 内容本身具备搜索价值，不投广告，靠长尾自然流量持续获客。
-- 一份结构化数据集是唯一事实来源。城市、月份、物种、公园、分组页面全部在构建时从数据集生成，页面规模随数据增长自动扩张。
-- 无登录、无后端、无数据库；唯一的客户端请求是静态搜索索引 `/search-index.json`。
+1. **业务**：Future Vertex 这类学术出版平台的核心链路是什么？——期刊站点、作者投稿、编辑初审、同行评审、编辑决定、出版发布，以及多租户、角色权限、中英双语。
+2. **工程**：这套系统能否用 Cloudflare 原生能力低成本跑起来？——Pages + Pages Functions + D1 + 同源 Cookie，无 ORM、无独立服务器。
+3. **AI**：AI Agent 和 RAG 应该长在哪？——长在稳定的工作流和可审计的工具接口之上。当前已实现审稿人推荐、期刊政策问答、知识库 RAG 和只读编辑 Agent Harness：Agent 能读取稿件、匿名审稿意见、政策和知识库文档，生成分析与决定信草稿，但写操作仍然必须由编辑人工提交。
 
-### 第二步 — Cloudflare
+行业参照是 ScholarOne / Editorial Manager 这类稿件与同行评审管理系统（Editorial Management System，不是 AI Agent）。它们是编辑部的 system of record；本项目的策略是先把这个 system of record 做对，再用 AI 做差异化，而不是用 Agent 替代流程和权限。
 
-- `next build` 输出 `out/`，托管在 Cloudflare Pages。
-- 纯静态，运行时零成本。
+**当前边界：**
 
-### 第三步 — Creem
+- 已完成 P0：登录、租户切换、稿件列表/详情、编辑工作台、中英双语。
+- 已完成 P1-lite：作者投稿（元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
+- 已完成 P3-lite：作者投稿时上传全文（PDF/TXT/Markdown，浏览器抽取文本）、审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
+- 尚未实现：PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、可自主执行写操作的 Agent、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务。
+- 非目标：复刻 ScholarOne 全部功能、真实支付/Crossref、微服务/K8s、多区域容灾、无审批的自主 Agent。
 
-- 用 Creem 卖 PDF：城市年度手册、月度清单、公园清单等可下载资料。
-- 现在不实现。只在架构上预留：PDF 应当是同一份数据集的另一种渲染产物，而不是人工另写一份文档。
+## 审阅入口（给新对话中的 AI）
 
----
+如果你是被要求“审阅这个工程目前的能力”，按下面的顺序读，不要先改代码：
 
-## 工作文档
+1. 读本节 →「项目意图」→「给后续 AI 协作者」→「路线图」，建立目标与边界。
+2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
+3. 核对 AI 能力时，必须区分「语义/LLM 路径」与「无绑定回退」（关键词匹配、条款提取、规则 Agent）。本地默认没有 Workers AI binding，`mode` / `method` / `retrieval` 字段会暴露真实路径。
+4. 核对多租户与权限时，检查每条 SQL 是否带 `tenant_id`、每个写接口是否服务端校验 membership 与角色。
+5. 用 `pnpm typecheck && pnpm build` 验证可构建；需要看页面时用 `pnpm dev`（先 `pnpm db:init`）。
+6. 输出能力矩阵（已实现 / 回退实现 / 未实现）、验证证据（文件与行号、命令结果）、风险与缺口；除非用户明确要求，不要直接改代码。
 
-**所有任务、状态、验收闸门和进度日志都在 [TASKS.md](./TASKS.md)。开始任何工作前先读它。**
+### 状态快照（2026-12）
 
-下面的技术文档只描述代码与数据管线本身。
+| 阶段 | 状态 | 关键内容 |
+| --- | --- | --- |
+| P0 基础平台 | 已完成 | 登录、JWT Cookie、租户切换、稿件列表/详情、编辑工作台、中英双语 |
+| P1-lite 评审写流程 | 已完成 | 作者投稿、邀请审稿人、接受/拒绝/提交意见、编辑决定、状态流转、活动审计 |
+| P2 出版生产 | 未开始 | JATS/DOI、卷期编排、期刊站点配置 |
+| P3-lite AI | 已完成 | 全文上传、审稿人 AI 预审、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
+| P4 演示打磨 | 未开始 | 更多种子数据、性能与可访问性 |
 
----
+已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库和预审的 LLM 分析需要在绑定 `AI` 后才会执行；本地验证覆盖的是关键词/抽取式/规则/启发式回退。PDF 批量入库依赖本地 Python + PyMuPDF，API 本身不解析 PDF；投稿页的 PDF 全文由浏览器解析。部署侧仍需创建 D1、绑定 `DB`、设置 `JWT_SECRET`、绑定 `AI` 并推送 `main`，详见「部署到 Cloudflare Pages」。
 
-## Stack
+## 给后续 AI 协作者
 
-- Next.js 14 (App Router, `output: 'export'`)
-- Tailwind CSS
-- Static JSON dataset committed under `src/data/cities`
-- Bilingual routing: English at `/`, Chinese at `/zh/`
-- Cloudflare Pages for hosting
+- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库，Llama 3.1 8B 用于政策问答和只读编辑 Agent）；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有工具注册、模型路由和审计表，但不是通用自主 Agent，也没有 AI Gateway。
+- 不要为了演示而伪造 AI 能力；如果 README 或 UI 写“AI 已接入”，必须同时有真实 binding、接口和可复现的调用链。
+- 多租户是硬约束：所有查询、检索、工具调用都必须带 `tenant_id`，并在服务端校验 membership；RAG 向量检索也必须先做租户过滤。
+- AI 写操作必须 human-in-the-loop：Agent 只能产出建议和草稿；邀请审稿人、编辑决定、发布必须由编辑确认，并写入审计表。
+- Agent 的模型上下文不包含作者身份、已分配审稿人身份和编辑机密备注；候选审稿人姓名/单位仅在审稿人推荐意图下进入 prompt。不要把这三类敏感信息加进 prompt。
+- 技术偏好：Cloudflare 原生（D1 / Workers AI；后续可加 AI Gateway / Vectorize）、同源、无 ORM、最小依赖；不要引入微服务或独立后端。
+- 下一步优先级：P3 增强（Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、专业查重/AI 检测接入、更多只读工具），或补 P1 增强（邮件通知、修回重投、PDF 校样）。
+- 改动后至少运行 `pnpm typecheck && pnpm build`；涉及页面或 API 时用 `pnpm dev` 做端到端验证。
 
-No database, no server runtime. The only client-side fetch is the static
-search index at `/search-index.json`.
+## 技术栈
 
----
+| 层 | 选型 |
+| --- | --- |
+| 前端 | Vite + React 19 + React Router 7，自研 CSS 设计系统（学术海军蓝 + 金色） |
+| API | Hono，运行在 Cloudflare Pages Functions |
+| 数据库 | Cloudflare D1（SQLite），手写 SQL，无 ORM |
+| 静态资源 | Cloudflare Pages（构建输出 `out/`），Functions 负责 SPA 回退 |
+| 认证 | JWT（WebCrypto HMAC-SHA256）+ HttpOnly Cookie；密码 PBKDF2-SHA256 |
+| AI | Workers AI（`@cf/baai/bge-m3` embedding + `@cf/meta/llama-3.1-8b-instruct`，可选）；审稿人全文预审（启发式 + 可选 LLM）；知识库 RAG（D1 chunk + embedding JSON）；Agent Harness（工具注册 + 模型路由 + 审计）；未绑定时回退关键词检索、条款展示、启发式预审与规则 Agent |
 
-## Local development
+## 目录结构
+
+```
+petsMetrics/
+├── apps/
+│   ├── api/                # Hono API
+│   │   └── src/
+│   │       ├── index.ts
+│   │       ├── middleware/ # 会话与租户权限
+│   │       ├── routes/     # auth / manuscripts / reviews / decisions / recommendations / policies / rag / precheck / agent
+│   │       ├── data/       # 政策知识库（静态语料）
+│   │       └── lib/        # jwt / password / session / row mapping / recommendation / harness / rag
+│   └── web/                # React SPA（构建到仓库根目录 out/）
+│       └── src/
+├── functions/
+│   ├── api/[[path]].ts     # /api/* → Hono
+│   └── [[path]].ts         # SPA 深链回退 + 静态资源放行
+├── packages/shared/        # 前后端共享类型
+├── migrations/             # D1 schema + demo seed + RAG/全文/预审表
+├── scripts/hash-password.mjs
+├── scripts/ingest_pdf.py   # 本地批量 PDF 入库
+└── wrangler.toml           # Pages 项目名 / 输出目录 / D1 绑定
+```
+
+## 本地开发
+
+前置：Node 20+、pnpm 11。
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000
-pnpm build        # freshness check + search index + writes ./out
-pnpm start        # serve ./out locally
+pnpm db:init          # 初始化本地 D1（schema + 演示数据）
+pnpm dev              # 先构建一次 SPA，再同时启动 Pages Functions(8787) 与 Vite(5173)
 ```
 
-`pnpm build` runs three steps: `scripts/check-freshness.mjs` (warns when the
-dataset is older than 45 days), `scripts/build-search-index.mjs` (writes
-`public/search-index.json`) and `next build`.
+打开 http://localhost:5173 。
 
-## Rebuilding the dataset
+说明：
 
-The site ships with a committed dataset. To refresh it:
+- `pnpm dev` 会先执行一次 `vite build` 产出 `out/`，因为 `wrangler pages dev out` 需要静态资源与 `functions/` 一起运行；之后页面由 Vite HMR 提供，`/api` 代理到 `127.0.0.1:8787`。
+- 本地 D1 数据位于 `.wrangler/state/`，`pnpm db:init` 会重置并重新灌入种子数据。
+- 单独启动：`pnpm dev:api` / `pnpm dev:web`。
+
+### 知识库 RAG 批量入库（PDF）
+
+PDF 解析放在本地脚本里，不塞进 Worker 请求。先保持 API 运行，再执行：
 
 ```bash
-pnpm data
-pnpm validate
-pnpm validate --check-images   # optional: HEAD-check every photo URL
+python -m pip install -r scripts/requirements-rag.txt
+python scripts/ingest_pdf.py \
+  --email editor@vertex.demo --password demo1234 \
+  --tenant ten_vertex --journal jr_fq \
+  ./pdfs/*.pdf
 ```
 
-The site is fully static, so "what is in season now" is only correct while the
-build is recent. Rebuild at least once a month so the current-month pages match
-the calendar.
+脚本会逐页抽取文本，按 `[[PAGE:n]]` 标记页码，分批调用 `/api/rag/documents/:id/chunks`，最后 finalize。几百页的 PDF 建议分批跑；API 单次请求限制 20 万字符。扫描版 PDF 需要先做 OCR，当前脚本只抽取文本层。
 
-### Where the data comes from
-
-| What you see on the site | Source | Exact API |
-|---|---|---|
-| Species ranking per city | GBIF | `GET https://api.gbif.org/v1/occurrence/search` |
-| Month-by-month seasonality | GBIF | same endpoint, one call per month, `facet=speciesKey` |
-| Taxonomy (family, order, class) | GBIF | `GET https://api.gbif.org/v1/species/{key}` |
-| Common names, short description | iNaturalist | `GET https://api.inaturalist.org/v1/taxa?q={name}&rank=species`, then `GET /v1/taxa/{id}` |
-| Species photo | iNaturalist | `GET https://api.inaturalist.org/v1/observations?taxon_id={id}&photo_license=cc0,cc-by&quality_grade=research&order_by=votes&per_page=1` |
-| Extra gallery photos (up to 3, CC0 / CC BY only) | iNaturalist | `taxon_photos` on `GET /v1/taxa/{id}` |
-| Native / introduced status | iNaturalist | `listed_taxa` on `GET /v1/taxa/{id}`, matched by place |
-| Image files | iNaturalist Open Data S3 | `https://inaturalist-open-data.s3.amazonaws.com/photos/{id}/{size}.jpg` |
-| Park locations & map | OpenStreetMap | curated coordinates in `CITIES`; map embed via `openstreetmap.org/export/embed.html` |
-| Field notes (size, identification, habitat, behaviour, diet, timing, tips) | Local editorial file | `src/data/editorial/species.json`, keyed by scientific name |
-
-Important details:
-
-- Descriptions are Wikipedia text rendered by iNaturalist (`wikipedia_summary`),
-  not a direct Wikipedia API call.
-- Wikidata is **not** used in the current pipeline.
-- OSM Overpass is **not** called at build time. Parks are a curated list with
-  coordinates and a search radius; GBIF is queried around each point.
-- GBIF query parameters: `country`, `decimalLatitude` / `decimalLongitude`
-  bounding box, `hasCoordinate=true`, `taxonRank=SPECIES`,
-  `basisOfRecord=HUMAN_OBSERVATION`, `year=2018,2026`, `month`, `limit=0`,
-  `facet=speciesKey`, `facetLimit=500`.
-
-### Data flow
-
-1. 12 monthly GBIF facet queries per city produce a species × month count table.
-2. Species are ranked and selected with per-group quotas (birds, plants,
-   insects, mammals, other wildlife).
-3. Each selected species gets a GBIF species record, an iNaturalist taxon record
-   and one CC0 / CC BY photo.
-4. Each park gets a GBIF facet query within its configured radius.
-5. The script derives seasonality, similar species and park associations, then
-   writes `src/data/cities/{city}.json`.
-6. `next build` reads the JSON and generates every page statically.
-
-Every request is cached in `scripts/.cache` (gitignored), so re-runs are cheap.
-The generated JSON is deterministic and safe to commit.
-
-### Adding a city
-
-1. Add an entry to `CITIES` in `scripts/build-nature-data.mjs` (bbox, intro,
-   curated parks with coordinates).
-2. Run `pnpm data`.
-3. Run `pnpm build`.
-
-All city, month, species and park routes are generated automatically from the
-new JSON file.
-
----
-
-## Optional enrichments (not used in the current build)
-
-The scaffold deliberately keeps its dependency surface small: GBIF + iNaturalist only.
-Two open APIs are worth adding in later phases. They are documented here so the
-next iteration does not have to rediscover the endpoints or the caveats.
-
-### Wikidata — multilingual names, conservation status, cross-database IDs
-
-**Status:** not called at build time. **Licence:** CC0.
-
-Use it when:
-
-- adding non-English locales (labels and aliases per language);
-- showing IUCN conservation status when GBIF returns an empty
-  `iucnRedListCategory`;
-- reconciling species IDs across GBIF, iNaturalist, NCBI and Wikipedia.
-
-Endpoints:
-
-- Search entities:
-  `https://www.wikidata.org/w/api.php?action=wbsearchentities&search={name}&language=en&format=json`
-- SPARQL query service:
-  `https://query.wikidata.org/sparql?query={SPARQL}&format=json`
-- Entity JSON:
-  `https://www.wikidata.org/wiki/Special:EntityData/{QID}.json`
-
-Useful properties:
-
-| Property | Meaning |
-|---|---|
-| P225 | taxon name |
-| P171 | parent taxon |
-| P141 | IUCN conservation status |
-| P3151 | iNaturalist taxon ID |
-| P846 | GBIF taxon ID |
-| P685 | NCBI taxonomy ID |
-| P18 | image (Wikimedia Commons) |
-| P373 | Commons category |
-
-Example SPARQL — labels and conservation status for a GBIF taxon key:
-
-```sparql
-SELECT ?taxon ?taxonLabel ?statusLabel WHERE {
-  ?taxon wdt:P846 "2495455" .
-  OPTIONAL { ?taxon wdt:P141 ?status . }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
-}
-```
-
-Caveats:
-
-- Coverage and freshness vary; conservation status can be unsourced or stale.
-- Do **not** use it as the primary taxonomy source — GBIF stays authoritative.
-- Wikidata is best used as an enrichment layer, not as the pipeline's backbone.
-
-### OpenStreetMap Overpass — automatic park discovery and real boundaries
-
-**Status:** not called at build time. Parks are curated manually in `CITIES`.
-**Licence:** ODbL (attribution required; derived databases share alike).
-
-Use it when:
-
-- adding a city without hand-picking parks;
-- replacing search radii with real park polygons for species lists;
-- adding entrances, trails, toilets and public-transport stops to park pages.
-
-Endpoint:
-
-`POST https://overpass-api.de/api/interpreter` with a `data=<query>` body.
-Mirrors exist (for example `overpass.kumi.systems`); use them if the main
-instance is rate-limited.
-
-Example — find parks and protected areas in a city bounding box:
-
-```overpassql
-[out:json][timeout:60];
-(
-  way["leisure"="park"](51.28,-0.51,51.70,0.33);
-  relation["leisure"="park"](51.28,-0.51,51.70,0.33);
-  way["leisure"="nature_reserve"](51.28,-0.51,51.70,0.33);
-  relation["boundary"="protected_area"](51.28,-0.51,51.70,0.33);
-);
-out tags center;
-```
-
-Example — entrances and toilets around a park centre:
-
-```overpassql
-[out:json][timeout:25];
-(
-  node["entrance"](around:800,51.5073,-0.1657);
-  node["amenity"="toilets"](around:800,51.5073,-0.1657);
-);
-out body;
-```
-
-Integration notes:
-
-- Convert a park polygon to WKT (longitude-latitude order) and pass it to GBIF
-  as `geometry=POLYGON((...))` to get species recorded inside the real boundary.
-- Simplify large polygons before sending; GBIF rejects oversized geometries.
-- Respect the Overpass usage policy: one request at a time, cache results, and
-  set a descriptive `User-Agent`.
-- Because OSM is ODbL, attribute OpenStreetMap and keep any redistributed
-  derived database open.
-
-Why it is not used yet:
-
-- The launch cities have well-known parks, so curated coordinates produce
-  better pages than automated extraction.
-- Overpass adds a fragile build-time dependency; the current pipeline stays
-  reproducible with GBIF + iNaturalist only.
-
----
-
-## Deploying to Cloudflare Pages
-
-### Option A — Git integration (recommended)
-
-Connect the repository in the Cloudflare dashboard and use:
-
-- Framework preset: **Next.js (Static HTML Export)**
-- Build command: `pnpm build`
-- Build output directory: `out`
-- Environment variables: `NODE_VERSION=20`, `PNPM_VERSION=10`
-
-`wrangler.toml` declares `name = "petsmetrics"` and
-`pages_build_output_dir = "./out"`.
-
-### Option B — CLI
+入库后可以直接调 API，也可以打开 `/knowledge` 页面粘贴文本入库并提问：
 
 ```bash
-pnpm build
-npx wrangler pages deploy out --project-name petsmetrics
+# 只检索
+curl -X POST http://127.0.0.1:8787/api/rag/search \
+  -H 'content-type: application/json' \
+  -b 'vertex_session=<cookie>' \
+  -d '{"tenantId":"ten_vertex","journalId":"jr_fq","query":"数据可用性要求"}'
+
+# 检索 + 生成 + 引用
+curl -X POST http://127.0.0.1:8787/api/rag/ask \
+  -H 'content-type: application/json' \
+  -b 'vertex_session=<cookie>' \
+  -d '{"tenantId":"ten_vertex","journalId":"jr_fq","question":"作者可以使用生成式 AI 吗？"}'
 ```
 
-The first run will open a browser to authenticate Wrangler.
+本地没有 `AI` binding 时，入库不生成 embedding，检索走关键词；有 AI 时自动做向量 + 关键词混合检索。
 
-### Domain
+### 演示账号（密码统一为 `demo1234`）
 
-The site runs on `https://petsmetrics.com` (project `petsmetrics`, preview at
-`https://petsmetrics.pages.dev`). Both the apex and `www` are attached in
-Cloudflare. Canonical URLs, the sitemap and Open Graph tags all derive from
-`SITE_URL` in `src/constants/index.ts`, so update it and redeploy if the domain
-ever changes.
+| 邮箱 | 角色 | 能看到什么 |
+| --- | --- | --- |
+| `editor@vertex.demo` | 编辑（Future Vertex + Ocean Press） | 全部稿件、匿名审稿意见、审稿人负荷、期刊切换 |
+| `author@vertex.demo` | 作者（Liang Chen） | 仅自己的投稿；审稿人匿名、无编辑备注 |
+| `reviewer@vertex.demo` | 审稿人（Amina Yusuf） | 仅分配给自己的稿件 |
+| `admin@vertex.demo` | 平台管理员 | 跨租户查看所有期刊 |
+| `ocean.reviewer@vertex.demo` | 审稿人（Ocean Press） | 海洋科学方向的推荐样本 |
 
----
+种子数据包含 2 个租户、3 本期刊、8 篇不同状态的稿件，以及审稿记录、编辑决定和时间线。
 
-## Project structure
+### 端到端演示路径（P1-lite）
 
+1. 作者登录 → 稿件中心 → 新建投稿 → 提交后状态为「已投稿」
+2. 编辑登录 → 打开该稿件 → 查看「审稿人推荐」→ 邀请同租户审稿人 → 状态变为「审理中」
+3. 审稿人登录 → 打开稿件 → 接受审稿 → AI 预审（总结全文 / 检查 AI 痕迹）→ 填写意见与建议并提交 → 状态变为「审稿完成」
+4. 编辑登录 → 打开稿件 → 提交编辑决定（接收 / 小修 / 大修 / 拒稿）→ 状态推进，并写入流转记录
+5. 任意账号 → AI 助手 → 选择期刊范围 → 提问，回答附政策来源
+6. 编辑登录 → 打开稿件 → AI 编辑助手 → 总结审稿 / 起草决定信 → 填入决定面板 → 人工提交
+7. 编辑登录 → 知识库页面 → 粘贴文档入库 → 提问，回答带文档、章节和页码引用；PDF 用 `scripts/ingest_pdf.py` 批量入库
+
+推荐优先使用审稿人画像做语义匹配；本地未配置 Workers AI 时会明确显示为「关键词匹配」，不会伪装成语义结果。政策问答和知识库问答在未配置 AI 或生成失败时，会返回检索到的条款/文档片段（`mode=extractive`、`answer=null`）；编辑 Agent 会回退为规则分析，并仍然只生成草稿。
+
+所有写操作都会校验角色与租户，并在 `activities` 中留下审计记录。
+
+## 部署到 Cloudflare Pages
+
+这个仓库已关联现有的 Pages 项目 `petsmetrics`，`main` 分支 push 后会自动构建。首次接入新代码时，需要在 Cloudflare Dashboard 完成以下一次性配置：
+
+1. **确认构建配置**（Workers & Pages → petsmetrics → Settings → Builds & deployments）
+   - Build command: `pnpm build`
+   - Build output directory: `out`
+   - Node 版本：20（`.nvmrc` 已提供）
+
+2. **创建并绑定 D1**（新系统的表结构与旧站完全不同，不复用旧数据）
+   ```bash
+   npx wrangler d1 create vertex-db
+   ```
+   把输出的 `database_id` 填进 [wrangler.toml](./wrangler.toml)，并在 Pages 项目
+   Settings → Bindings 中添加 D1 绑定：变量名 `DB`，指向 `vertex-db`（Production 与 Preview 环境都要加）。
+
+3. **初始化数据库**
+   ```bash
+   pnpm db:init:remote
+   ```
+   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文），仅用于演示环境。
+
+4. **设置生产密钥**
+   ```bash
+   npx wrangler pages secret put JWT_SECRET --project-name petsmetrics
+   ```
+   或在 Pages 项目 Settings → Environment variables 中加密添加 `JWT_SECRET`。
+   `wrangler.toml` 里的 `JWT_SECRET` 只用于本地开发。
+
+5. **启用 Workers AI（推荐，可选）**
+   - Pages 项目 Settings → Bindings → Workers AI，变量名填 `AI`。
+   - 配好后：审稿人推荐从关键词匹配切换为 `@cf/baai/bge-m3` 语义匹配；政策问答和知识库问答用 embedding 检索 + `@cf/meta/llama-3.1-8b-instruct` 生成带引用的回答；编辑 Agent 使用同一模型生成分析与决定信草稿。
+   - 不配置也能运行：推荐显示「关键词匹配」，问答显示检索条款/片段与来源，Agent 显示「规则分析」。
+   - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL` 覆盖；默认值在 `wrangler.toml`。
+   - PDF 入库脚本在本地或 CI 运行，不在 Pages 请求里解析 PDF；线上 API 只接收已抽取的文本。
+
+6. **推送代码**
+   ```bash
+   git push origin main
+   ```
+   Pages 会自动重新构建并发布到 https://petsmetrics.com 。
+
+手动部署（不走 Git 集成时）：
+
+```bash
+pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetrics
 ```
-src/
-  app/(en)/            English routes at the site root
-  app/(zh)/zh/         Chinese routes under /zh
-  views/               shared page views, rendered by both language trees
-  components/site/     header, language switcher, footer, species card,
-                       season bar, group view, search client, JSON-LD
-  data/cities/         generated dataset (one JSON per city + index)
-  data/editorial/      hand-written field notes, keyed by scientific name
-  data/zh/             Chinese copy (cities, parks, field notes), species names
-                       and translated species summaries
-  lib/i18n.ts          dictionaries, locale helpers, localized formatting
-  lib/                 types and data helpers
-scripts/
-  build-nature-data.mjs   GBIF + iNaturalist ingestion
-  build-zh-names.mjs      fetches Chinese species names from iNaturalist
-  build-search-index.mjs  builds /search-index.json and /search-index.zh.json
-  check-freshness.mjs     warns when the dataset is stale
-  validate-data.mjs       dataset integrity checks (+ optional image check)
-public/
-  _headers                Cloudflare cache & security headers
-  fallback-species.svg    shown when a remote photo fails to load
-wrangler.toml             Cloudflare Pages project config
-TASKS.md                  task list, gates and progress log
+
+### 路由说明
+
+- `functions/api/[[path]].ts` 处理所有 `/api/*` 请求（Hono）。
+- `functions/[[path]].ts` 对无扩展名的 GET 请求回退到 `index.html`，保证 React Router 深链可用；静态资源直接 `next()` 放行。
+- 本地 `wrangler pages dev out` 与线上 Pages 使用同一套 Functions 代码路径。
+
+## 设计要点
+
+- **多租户**：`tenants → journals → manuscripts` 全链路带 `tenant_id`；服务端对每个请求做 membership 校验，不依赖前端传参。租户切换会重新签发 JWT 并重置期刊筛选。
+- **角色最小权限**：编辑/主编/平台管理员看全量；作者只看自己的稿件；审稿人只看被分配的稿件。详情接口对作者与审稿人隐藏审稿人身份和编辑机密备注。
+- **同源架构**：SPA 与 API 同一个 Pages 域名，Cookie 为 `HttpOnly + SameSite=Lax`，生产环境自动加 `Secure`，不需要 CORS。
+- **无 ORM**：SQL 全部显式书写并参数绑定，便于在 D1 上审阅与优化索引。
+- **知识库 RAG**：`rag_documents` / `rag_chunks` 都带 `tenant_id`；切块保留章节和页码；检索先做租户/期刊过滤，再做关键词 + 可选 embedding 的混合排序；D1 版本面向演示规模，生产应换 Vectorize。
+- **全文预审**：`manuscript_text` 存全文，`precheck_runs` 存审计；启发式统计 + 可选 LLM 分析；只读、按“编辑或被分配审稿人”授权，所有结果要求人工复核。
+- **Agent Harness**：工具注册 + 模型路由 + 固定工作流/有界只读执行 + `agent_runs` 审计；工具复用业务查询，Agent 没有写数据库工具。
+- **演示级安全**：PBKDF2 迭代次数为 10,000（适配 Workers 免费计划 CPU 限制）；真实生产应提高迭代次数或改用 Argon2 / 托管身份服务。
+
+## 路线图
+
+- **P1 · 评审工作流（P1-lite 已完成）**：已实现投稿元数据、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与审计。剩余：文件上传与 PDF 校样、邮件通知与催审、修回重投、可配置审稿表单。
+- **P2 · 出版生产**：JATS XML 生成、DOI mock 注册、卷期编排、期刊站点与品牌配置。
+- **P3 · AI 辅助（P3-lite 已完成）**：已实现审稿人推荐、期刊政策问答（语义检索 + LLM 生成 + 引用）、知识库 RAG（文档入库 + 混合检索 + 引用）、只读编辑 Agent Harness（工具注册 + 模型路由 + 审计 + 决定信草稿 + 人工确认）。剩余：Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、更多只读工具。
+- **P4 · 演示打磨**：更多种子数据、性能与可访问性检查。
+
+### AI / RAG 现状与计划（P3）
+
+- **已实现：审稿人推荐**
+  - 数据：`reviewer_profiles` 存审稿人 expertise 与 recent topics；未配置 AI 时直接用于关键词匹配。
+  - 语义路径：Pages 绑定 Workers AI 后，用 `@cf/baai/bge-m3` 生成稿件与审稿人画像的 embedding，余弦相似度排序；画像向量缓存在 D1，避免重复调用。
+  - 规则：同租户过滤、排除作者本人、同单位利益冲突、已邀请或已分配审稿人；结果带匹配理由和当前审稿负荷。
+  - 回退：没有 AI 绑定时自动使用关键词匹配，API 与 UI 都会标明 `lexical`，不会伪装成语义结果。
+- **已实现：期刊政策问答**
+  - 语料：`apps/api/src/data/policies.ts` 内置租户/期刊政策（scope、格式、评审、伦理、AI、数据、费用），不新增 D1 表，便于演示和回滚。
+  - 检索：用 `@cf/baai/bge-m3` 生成问题与政策条款 embedding，在 Worker 内做余弦排序；embedding 只缓存在实例内存，不落库。
+  - 生成：用 `@cf/meta/llama-3.1-8b-instruct`，严格依据命中的政策条款生成回答，要求用 [1][2] 标注来源，并使用提问语言作答。
+  - 回退：未配置 AI 或生成失败时，返回检索到的条款与来源，UI 标注「检索结果」，不伪造生成回答。
+  - 边界：租户 + 期刊过滤；任意成员可提问；只读，不修改政策或稿件。
+- **已实现：知识库 RAG**
+  - 数据：`rag_documents` + `rag_chunks`，都带 `tenant_id`；chunk 保留 `section`、`page_start`、`page_end` 和 embedding JSON。
+  - 入库：`POST /api/rag/documents` 建文档；`POST /api/rag/documents/:id/chunks` 分批追加文本；`POST /api/rag/documents/:id/finalize` 完成。PDF 由 `scripts/ingest_pdf.py` 在本地解析，按页标记 `[[PAGE:n]]` 后分批上传。
+  - 检索：先按租户/期刊过滤，再做关键词（中英混合分词）+ 可选 `bge-m3` embedding 余弦的混合排序；默认 top 6，低于阈值不返回。
+  - 生成：`POST /api/rag/ask` 用 Llama 基于编号片段生成回答，要求 `[1][2]` 引用；没有 AI 时返回片段与来源，`mode=extractive`。
+  - 边界：D1 版本每次最多扫描 4000 个 chunk，适合演示/中小知识库；大规模语料应接 Vectorize。
+- **已实现：作者全文上传 + 审稿人 AI 预审**
+  - 作者投稿页支持 PDF/TXT/Markdown，浏览器抽取文本后随投稿提交，存入 `manuscript_text`；扫描版 PDF 需要先 OCR。
+  - 审稿人（被分配）和编辑可对全文运行预审：全文摘要 + 疑似 AI 写作信号（重复句、模板化表达、句长异常）。
+  - 有 AI：先分块摘要，再用 Llama 输出结构化摘要、信号、置信度和风险提示；无 AI：返回启发式统计与抽取式摘要，`mode=heuristic`。
+  - 权限：编辑或被分配的审稿人可调用；作者不能调用。审计写入 `precheck_runs`。
+  - 边界：这不是查重，也不是可靠的 AI 检测；信号只能作为辅助，不能作为拒稿依据。
+- **已实现：只读编辑 Agent Harness**
+  - 工具：`manuscript.read`、`reviews.read`（匿名、不含编辑机密备注）、`policy.search`、`knowledge.search`、`reviewers.recommend`。工具是显式注册的函数，不再是路由里的内联 SQL。
+  - 模型路由：`ModelRouter` 按 `AI_CHAT_MODEL` / `AI_CHAT_FALLBACK_MODEL` 和 `AI_EMBEDDING_MODEL` / `AI_EMBEDDING_FALLBACK_MODEL` 依次尝试，响应会记录实际使用的模型；没有 AI binding 时直接走规则回退。
+  - 执行：默认 `mode=workflow`，由代码决定工具顺序；可选 `mode=bounded`，让模型在工具白名单内用 JSON 协议选择工具，最多 4 步。
+  - 隐私：作者身份、已分配审稿人身份和编辑机密备注**不进入模型上下文**；命中审稿人意图时，候选审稿人的姓名/单位会进入 prompt，用于推荐分析。草稿中的作者称呼由服务端在本地补全。
+  - 人审：草稿只能“填入决定信”，最终提交仍走现有编辑决定接口；Agent 没有任何写数据库工具。
+  - 回退：未配置 AI、生成失败或 JSON 解析失败时，使用规则分析生成摘要和模板草稿，UI 标注「规则分析」。
+  - 审计：每次运行写入 `agent_runs`（租户、稿件、用户、模式、模型、工具轨迹、引用、延迟）；编辑可通过 `GET /api/agent/runs` 查看最近记录。
+- **为什么暂不上 Vectorize**：政策语料和审稿人池都很小，知识库当前是演示规模；D1 里存 embedding JSON + Worker 内余弦足够跑通链路。当语料变成编辑可维护、chunk 数到数万以上，再把 embedding 写入 Vectorize 并加 `tenant_id` 元数据过滤。
+- **下一步：Agent 增强**：Vectorize、AI Gateway、审计查看页、真实 function calling、投稿格式检查、更多只读工具；任何写操作都必须单独设计审批流，不允许 Agent 直接调用。
+
+## 常见问题
+
+- **Pages 构建报 `next: not found`**：项目仍在用 Next.js 框架预设。把 Build command 改为 `pnpm build`，Build output directory 改为 `out`。
+- **登录接口返回 500**：Pages 项目没有设置 `JWT_SECRET`。执行 `npx wrangler pages secret put JWT_SECRET --project-name petsmetrics`，或在 Dashboard 的环境变量中加密添加。
+- **出现 `DB is not defined` 或 D1 相关报错**：Pages 项目 Bindings 中没有名为 `DB` 的 D1 绑定，或只配了 Production、没配 Preview。
+- **深链 404**：确认 `functions/[[path]].ts` 已随仓库部署，且 Build output directory 指向仓库根目录的 `out/`。
+- **本地首次启动失败**：先确认 `pnpm db:init` 已执行；`pnpm dev` 会自动先构建一次 `out/`，无需手动 build。
+- **审稿人推荐显示“关键词匹配”**：Pages 项目没有绑定 Workers AI。添加变量名为 `AI` 的 Workers AI binding 后会自动切换为语义匹配；不配置也可正常演示。
+- **政策问答显示“检索结果”**：Workers AI 未绑定或 LLM 生成失败，系统会返回检索条款与来源；绑定 `AI` 后会生成带引用的回答。
+- **编辑 Agent 显示“规则分析”**：Workers AI 未绑定或生成失败，系统会用规则汇总审稿意见并生成模板草稿；绑定 `AI` 后使用 Llama 3.1 生成分析与决定信。
+- **知识库问答没有结果**：先确认文档已入库且状态为 `ready`（`GET /api/rag/documents`）；如果查询与文档没有关键词/语义重合，系统会按阈值返回空，而不是硬编答案。
+- **PDF 入库报错**：确认已安装 `scripts/requirements-rag.txt`、API 正在运行、账号有编辑权限；PDF 解析在本地脚本里完成，不在 Pages 请求里。
+- **Agent 审计在哪看**：编辑账号调用 `GET /api/agent/runs?tenantId=...&manuscriptId=...`，返回最近 20 次运行的模型、工具轨迹和延迟。
+- **AI 预审显示“启发式分析”或没有信号**：本地没有绑定 `AI`，系统只做重复句、模板词、句长等启发式统计；没有信号不代表稿件一定不是 AI 写作。绑定 `AI` 后会增加 LLM 全文摘要和结构化信号。
+- **作者上传全文失败**：只支持 PDF/TXT/Markdown；扫描版 PDF 需要先 OCR；全文上限 20 万字符。
+- **审稿人看不到 AI 预审**：只有编辑或被分配的审稿人可以使用；作者不能调用；稿件还必须已有全文。
+
+## 常用命令
+
+```bash
+pnpm typecheck        # 全仓库类型检查（含 Pages Functions）
+pnpm build            # 构建 SPA 到根目录 out/
+pnpm dev              # 本地全栈开发
+pnpm deploy           # 构建并手动部署到 Pages 项目 petsmetrics
+pnpm db:init          # 重置本地 D1（schema + demo data + RAG/审计表）
+pnpm db:init:remote   # 重置线上 D1（危险，仅演示）
+node scripts/hash-password.mjs <password>   # 生成 seed 用的密码哈希
+python -m pip install -r scripts/requirements-rag.txt   # PDF 入库依赖
+python scripts/ingest_pdf.py --help                     # 查看 PDF 入库参数
 ```
-
----
-
-## Languages
-
-English is served from `/`, Chinese from `/zh/`; both are generated at build
-time with `hreflang`, per-language canonical URLs and their own search index.
-
-- UI strings, month/group/season labels live in `src/lib/i18n.ts`.
-- Chinese city intros, park copy and field notes live in `src/data/zh/content.json`.
-- Chinese species names live in `src/data/zh/species-names.json` and are fetched
-  from iNaturalist (`node scripts/build-zh-names.mjs`) after the dataset changes.
-  Species without a Chinese name fall back to the English common name.
-- Chinese species summaries live in `src/data/zh/species-summaries.json`. All 155
-  species in the current dataset are translated; new species need an entry there.
-
----
-
-## Editorial rules
-
-- Photos must be CC0 or CC BY, with the photographer credited on-page.
-- Descriptions are adapted from Wikipedia (CC BY-SA) and linked back.
-- Seasonality is an observation-derived index, not a guarantee.
-- The guide is for observation only: never disturb wildlife or pick plants.

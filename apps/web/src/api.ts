@@ -1,0 +1,185 @@
+import type {
+  AgentRunSummary,
+  Bootstrap,
+  DashboardData,
+  EditorialAgentResponse,
+  ManuscriptDetailResponse,
+  ManuscriptSummary,
+  PolicyAnswerResponse,
+  PrecheckResponse,
+  RagAskResponse,
+  RagDocumentSummary,
+  RagIngestResponse,
+  RagSearchResponse,
+  ReviewerOption,
+  ReviewerRecommendationResponse,
+} from '@vertex/shared';
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  const res = await fetch(path, { credentials: 'include', ...init, headers });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new ApiError(body.error ?? `HTTP ${res.status}`, res.status);
+  }
+  return (await res.json()) as T;
+}
+
+function query(params: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) search.set(key, value);
+  }
+  return search.toString();
+}
+
+export const api = {
+  me: () => request<Bootstrap>('/api/auth/me'),
+  login: (email: string, password: string) =>
+    request<Bootstrap>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  logout: () => request<{ ok: true }>('/api/auth/logout', { method: 'POST' }),
+  switchTenant: (tenantId: string) =>
+    request<Bootstrap>('/api/auth/switch-tenant', {
+      method: 'POST',
+      body: JSON.stringify({ tenantId }),
+    }),
+  dashboard: (params: { tenantId: string; journalId?: string }) =>
+    request<DashboardData>(`/api/dashboard?${query(params)}`),
+  manuscripts: (params: {
+    tenantId: string;
+    journalId?: string;
+    status?: string;
+    q?: string;
+  }) => request<{ manuscripts: ManuscriptSummary[] }>(`/api/manuscripts?${query(params)}`),
+  manuscript: (id: string) => request<ManuscriptDetailResponse>(`/api/manuscripts/${id}`),
+  createManuscript: (payload: {
+    tenantId: string;
+    journalId: string;
+    title: string;
+    abstract: string;
+    keywords?: string;
+    articleType: string;
+    coverLetter?: string;
+    fullText?: string;
+  }) =>
+    request<{ id: string; code: string }>('/api/manuscripts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  reviewers: (params: { tenantId: string; manuscriptId?: string }) =>
+    request<{ reviewers: ReviewerOption[] }>(`/api/reviewers?${query(params)}`),
+  recommendations: (manuscriptId: string) =>
+    request<ReviewerRecommendationResponse>(
+      `/api/manuscripts/${manuscriptId}/recommendations`,
+    ),
+  askPolicy: (payload: { tenantId: string; journalId?: string; question: string }) =>
+    request<PolicyAnswerResponse>('/api/policies/ask', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  askEditorAgent: (manuscriptId: string, question: string) =>
+    request<EditorialAgentResponse>(`/api/manuscripts/${manuscriptId}/agent`, {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }),
+  inviteReviewer: (manuscriptId: string, payload: { reviewerId: string; dueDate?: string }) =>
+    request<{ ok: true }>(`/api/manuscripts/${manuscriptId}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  respondToReview: (
+    reviewId: string,
+    payload: {
+      action: 'accept' | 'decline' | 'submit';
+      recommendation?: string;
+      comments?: string;
+      confidentialNote?: string;
+    },
+  ) =>
+    request<{ ok: true }>(`/api/reviews/${reviewId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  submitDecision: (manuscriptId: string, payload: { decision: string; letter?: string }) =>
+    request<{ ok: true }>(`/api/manuscripts/${manuscriptId}/decisions`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  ragDocuments: (params: { tenantId: string; journalId?: string }) =>
+    request<{ documents: RagDocumentSummary[] }>(`/api/rag/documents?${query(params)}`),
+  createRagDocument: (payload: {
+    tenantId: string;
+    journalId?: string | null;
+    title: string;
+    text?: string;
+    sourceType?: string;
+    sourceUri?: string | null;
+    version?: string | null;
+  }) =>
+    request<RagIngestResponse>('/api/rag/documents', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  appendRagText: (
+    documentId: string,
+    payload: { tenantId: string; text: string },
+  ) =>
+    request<{ inserted: number; embedded: boolean; model: string | null }>(
+      `/api/rag/documents/${documentId}/chunks`,
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
+  finalizeRagDocument: (documentId: string, tenantId: string) =>
+    request<{ ok: true }>(`/api/rag/documents/${documentId}/finalize`, {
+      method: 'POST',
+      body: JSON.stringify({ tenantId }),
+    }),
+  deleteRagDocument: (documentId: string, tenantId: string) =>
+    request<{ ok: true }>(`/api/rag/documents/${documentId}?${query({ tenantId })}`, {
+      method: 'DELETE',
+    }),
+  ragSearch: (payload: {
+    tenantId: string;
+    journalId?: string | null;
+    query: string;
+    topK?: number;
+  }) =>
+    request<RagSearchResponse>('/api/rag/search', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  ragAsk: (payload: {
+    tenantId: string;
+    journalId?: string | null;
+    question: string;
+    topK?: number;
+  }) =>
+    request<RagAskResponse>('/api/rag/ask', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  agentRuns: (params: { tenantId: string; manuscriptId?: string }) =>
+    request<{ runs: AgentRunSummary[] }>(`/api/agent/runs?${query(params)}`),
+  precheckManuscript: (
+    manuscriptId: string,
+    payload: { focus?: 'summary' | 'style' | 'both' } = {},
+  ) =>
+    request<PrecheckResponse>(`/api/manuscripts/${manuscriptId}/precheck`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};

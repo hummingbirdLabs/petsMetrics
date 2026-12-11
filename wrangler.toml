@@ -1,3 +1,18 @@
 name = "petsmetrics"
 compatibility_date = "2026-11-26"
 pages_build_output_dir = "./out"
+
+# Local development only. Set the production secret in the Pages dashboard
+# (or with `wrangler pages secret put JWT_SECRET --project-name petsmetrics`).
+[vars]
+JWT_SECRET = "vertex-local-dev-secret-change-me"
+AI_CHAT_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+AI_EMBEDDING_MODEL = "@cf/baai/bge-m3"
+RAG_SCAN_LIMIT = "4000"
+
+# Bind the D1 database in the Pages project settings as well:
+# Workers & Pages -> petsmetrics -> Settings -> Bindings -> D1 database.
+[[d1_databases]]
+binding = "DB"
+database_name = "vertex-db"
+database_id = "00000000-0000-0000-0000-000000000000"
