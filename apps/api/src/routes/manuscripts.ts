@@ -246,6 +246,8 @@ interface CreateManuscriptBody {
   articleType?: string;
   coverLetter?: string;
   fullText?: string;
+  fullTextSource?: string;
+  fileName?: string;
 }
 
 manuscripts.post('/manuscripts', async (c) => {
@@ -296,6 +298,13 @@ manuscripts.post('/manuscripts', async (c) => {
   }
 
   const fullText = body.fullText?.trim() ?? '';
+  const fullTextSource = body.fullTextSource?.trim().toLowerCase();
+  const fileName = body.fileName?.trim() ?? '';
+  const isPdf = fullTextSource === 'pdf' && /\.pdf$/i.test(fileName);
+
+  if (!fullText || !isPdf) {
+    return c.json({ error: 'pdf_required' }, 400);
+  }
   if (fullText.length > 200_000) {
     return c.json({ error: 'full_text_too_long' }, 400);
   }
@@ -320,17 +329,12 @@ manuscripts.post('/manuscripts', async (c) => {
           status, cover_letter, submitted_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, ?, ?)`,
     ).bind(id, tenantId, journalId, user.id, code, title, abstract, keywords, articleType, coverLetter, now, now, now),
+    c.env.DB.prepare(
+      `INSERT INTO manuscript_text
+         (manuscript_id, tenant_id, content, char_count, source_type, source_name, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'pdf', ?, ?, ?)`,
+    ).bind(id, tenantId, fullText, fullText.length, fileName, now, now),
   ];
-
-  if (fullText) {
-    statements.push(
-      c.env.DB.prepare(
-        `INSERT INTO manuscript_text
-           (manuscript_id, tenant_id, content, char_count, source_type, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'text', ?, ?)`,
-      ).bind(id, tenantId, fullText, fullText.length, now, now),
-    );
-  }
 
   await c.env.DB.batch(statements);
 

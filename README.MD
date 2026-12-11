@@ -2,7 +2,7 @@
 
 一个部署在 Cloudflare Pages 上的学术出版 SaaS 演示系统。覆盖「期刊站点 → 作者投稿 → 编辑初审 → 同行评审 → 编辑决定 → 出版发布」的主链路，并演示多租户隔离、角色权限与中英双语界面。
 
-当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传全文、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
+当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传 PDF 且解析成功后投稿、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
 
 本仓库原为 City Nature Handbook（petsMetrics），现已整体替换为 Future Vertex；Git 历史与 Cloudflare Pages 项目保留。
 
@@ -22,9 +22,9 @@
 **当前边界：**
 
 - 已完成 P0：登录、租户切换、稿件列表/详情、编辑工作台、中英双语。
-- 已完成 P1-lite：作者投稿（元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
-- 已完成 P3-lite：作者投稿时上传全文（PDF/TXT/Markdown，浏览器抽取文本）、审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
-- 尚未实现：PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、可自主执行写操作的 Agent、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务。
+- 已完成 P1-lite：作者投稿（PDF 必填 + 元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
+- 已完成 P3-lite：作者投稿时必须上传 PDF 且解析成功，审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
+- 尚未实现：原始 PDF 归档/下载、PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、可自主执行写操作的 Agent、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务。
 - 非目标：复刻 ScholarOne 全部功能、真实支付/Crossref、微服务/K8s、多区域容灾、无审批的自主 Agent。
 
 ## 审阅入口（给新对话中的 AI）
@@ -32,7 +32,7 @@
 如果你是被要求“审阅这个工程目前的能力”，按下面的顺序读，不要先改代码：
 
 1. 读本节 →「项目意图」→「给后续 AI 协作者」→「路线图」，建立目标与边界。
-2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
+2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` + `0006_manuscript_file.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
 3. 核对 AI 能力时，必须区分「语义/LLM 路径」与「无绑定回退」（关键词匹配、条款提取、规则 Agent）。本地默认没有 Workers AI binding，`mode` / `method` / `retrieval` 字段会暴露真实路径。
 4. 核对多租户与权限时，检查每条 SQL 是否带 `tenant_id`、每个写接口是否服务端校验 membership 与角色。
 5. 用 `pnpm typecheck && pnpm build` 验证可构建；需要看页面时用 `pnpm dev`（先 `pnpm db:init`）。
@@ -45,10 +45,10 @@
 | P0 基础平台 | 已完成 | 登录、JWT Cookie、租户切换、稿件列表/详情、编辑工作台、中英双语 |
 | P1-lite 评审写流程 | 已完成 | 作者投稿、邀请审稿人、接受/拒绝/提交意见、编辑决定、状态流转、活动审计 |
 | P2 出版生产 | 未开始 | JATS/DOI、卷期编排、期刊站点配置 |
-| P3-lite AI | 已完成 | 全文上传、审稿人 AI 预审、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
+| P3-lite AI | 已完成 | PDF 投稿与解析、审稿人 AI 预审、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
 | P4 演示打磨 | 未开始 | 更多种子数据、性能与可访问性 |
 
-已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库和预审的 LLM 分析需要在绑定 `AI` 后才会执行；本地验证覆盖的是关键词/抽取式/规则/启发式回退。PDF 批量入库依赖本地 Python + PyMuPDF，API 本身不解析 PDF；投稿页的 PDF 全文由浏览器解析。部署侧仍需创建 D1、绑定 `DB`、设置 `JWT_SECRET`、绑定 `AI` 并推送 `main`，详见「部署到 Cloudflare Pages」。
+已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库和预审的 LLM 分析需要在绑定 `AI` 后才会执行；本地验证覆盖的是关键词/抽取式/规则/启发式回退。PDF 批量入库依赖本地 Python + PyMuPDF，API 本身不解析 PDF；投稿页的 PDF 必须由浏览器解析成功后才能提交。当前只保存解析文本，原始 PDF 文件尚未归档到 R2/S3。部署侧仍需创建 D1、绑定 `DB`、设置 `JWT_SECRET`、绑定 `AI` 并推送 `main`，详见「部署到 Cloudflare Pages」。
 
 ## 给后续 AI 协作者
 
@@ -160,7 +160,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 
 ### 端到端演示路径（P1-lite）
 
-1. 作者登录 → 稿件中心 → 新建投稿 → 提交后状态为「已投稿」
+1. 作者登录 → 稿件中心 → 新建投稿 → 上传 PDF 并等待解析成功 → 提交后状态为「已投稿」
 2. 编辑登录 → 打开该稿件 → 查看「审稿人推荐」→ 邀请同租户审稿人 → 状态变为「审理中」
 3. 审稿人登录 → 打开稿件 → 接受审稿 → AI 预审（总结全文 / 检查 AI 痕迹）→ 填写意见与建议并提交 → 状态变为「审稿完成」
 4. 编辑登录 → 打开稿件 → 提交编辑决定（接收 / 小修 / 大修 / 拒稿）→ 状态推进，并写入流转记录
@@ -192,7 +192,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
    ```bash
    pnpm db:init:remote
    ```
-   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文），仅用于演示环境。
+   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文、`0006_manuscript_file.sql` 的文件名字段），仅用于演示环境。
 
 4. **设置生产密钥**
    ```bash
@@ -239,7 +239,7 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
 
 ## 路线图
 
-- **P1 · 评审工作流（P1-lite 已完成）**：已实现投稿元数据、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与审计。剩余：文件上传与 PDF 校样、邮件通知与催审、修回重投、可配置审稿表单。
+- **P1 · 评审工作流（P1-lite 已完成）**：已实现 PDF 必填投稿、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与审计。剩余：原始 PDF 归档/下载、PDF 校样、邮件通知与催审、修回重投、可配置审稿表单。
 - **P2 · 出版生产**：JATS XML 生成、DOI mock 注册、卷期编排、期刊站点与品牌配置。
 - **P3 · AI 辅助（P3-lite 已完成）**：已实现审稿人推荐、期刊政策问答（语义检索 + LLM 生成 + 引用）、知识库 RAG（文档入库 + 混合检索 + 引用）、只读编辑 Agent Harness（工具注册 + 模型路由 + 审计 + 决定信草稿 + 人工确认）。剩余：Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、更多只读工具。
 - **P4 · 演示打磨**：更多种子数据、性能与可访问性检查。
@@ -263,8 +263,9 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
   - 检索：先按租户/期刊过滤，再做关键词（中英混合分词）+ 可选 `bge-m3` embedding 余弦的混合排序；默认 top 6，低于阈值不返回。
   - 生成：`POST /api/rag/ask` 用 Llama 基于编号片段生成回答，要求 `[1][2]` 引用；没有 AI 时返回片段与来源，`mode=extractive`。
   - 边界：D1 版本每次最多扫描 4000 个 chunk，适合演示/中小知识库；大规模语料应接 Vectorize。
-- **已实现：作者全文上传 + 审稿人 AI 预审**
-  - 作者投稿页支持 PDF/TXT/Markdown，浏览器抽取文本后随投稿提交，存入 `manuscript_text`；扫描版 PDF 需要先 OCR。
+- **已实现：作者 PDF 投稿 + 审稿人 AI 预审**
+  - 作者投稿必须上传 PDF，浏览器解析文字成功后才能提交；解析失败会阻止投稿。扫描版 PDF 需要先 OCR。
+  - 解析后的全文存入 `manuscript_text`，并记录原文件名；原始 PDF 文件尚未归档到 R2/S3。
   - 审稿人（被分配）和编辑可对全文运行预审：全文摘要 + 疑似 AI 写作信号（重复句、模板化表达、句长异常）。
   - 有 AI：先分块摘要，再用 Llama 输出结构化摘要、信号、置信度和风险提示；无 AI：返回启发式统计与抽取式摘要，`mode=heuristic`。
   - 权限：编辑或被分配的审稿人可调用；作者不能调用。审计写入 `precheck_runs`。
@@ -294,7 +295,7 @@ pnpm deploy   # pnpm build && wrangler pages deploy out --project-name petsmetri
 - **PDF 入库报错**：确认已安装 `scripts/requirements-rag.txt`、API 正在运行、账号有编辑权限；PDF 解析在本地脚本里完成，不在 Pages 请求里。
 - **Agent 审计在哪看**：编辑账号调用 `GET /api/agent/runs?tenantId=...&manuscriptId=...`，返回最近 20 次运行的模型、工具轨迹和延迟。
 - **AI 预审显示“启发式分析”或没有信号**：本地没有绑定 `AI`，系统只做重复句、模板词、句长等启发式统计；没有信号不代表稿件一定不是 AI 写作。绑定 `AI` 后会增加 LLM 全文摘要和结构化信号。
-- **作者上传全文失败**：只支持 PDF/TXT/Markdown；扫描版 PDF 需要先 OCR；全文上限 20 万字符。
+- **作者上传 PDF 失败**：只支持 PDF；扫描版 PDF 需要先 OCR；解析成功后才能提交；全文上限 20 万字符。原始 PDF 目前不归档，只保存解析文本。
 - **审稿人看不到 AI 预审**：只有编辑或被分配的审稿人可以使用；作者不能调用；稿件还必须已有全文。
 
 ## 常用命令

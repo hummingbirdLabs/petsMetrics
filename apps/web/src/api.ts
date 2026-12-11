@@ -76,6 +76,8 @@ export const api = {
     articleType: string;
     coverLetter?: string;
     fullText?: string;
+    fullTextSource?: string;
+    fileName?: string;
   }) =>
     request<{ id: string; code: string }>('/api/manuscripts', {
       method: 'POST',

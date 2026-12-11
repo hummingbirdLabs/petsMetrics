@@ -53,46 +53,38 @@ export function NewSubmission() {
     setFullText('');
 
     try {
-      if (file.name.toLowerCase().endsWith('.pdf')) {
-        const pdfjsLib = await import('pdfjs-dist');
-        const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-        pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-
-        const data = new Uint8Array(await file.arrayBuffer());
-        const loadingTask = pdfjsLib.getDocument({ data });
-        const pdf = await loadingTask.promise;
-        const pages: string[] = [];
-
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-          const page = await pdf.getPage(pageNumber);
-          const content = await page.getTextContent();
-          const text = content.items
-            .map((item) => ('str' in item ? item.str : ''))
-            .join(' ')
-            .trim();
-          if (text) pages.push(`[[PAGE:${pageNumber}]]\n${text}`);
-        }
-
-        await loadingTask.destroy();
-        const extracted = pages.join('\n\n').trim();
-        if (!extracted) {
-          setExtractError(t('new.pdfEmpty'));
-        } else if (extracted.length > 200_000) {
-          setExtractError(t('new.fullTextTooLong'));
-        } else {
-          setFullText(extracted);
-        }
-      } else if (/\.(txt|md|markdown)$/i.test(file.name)) {
-        const extracted = (await file.text()).trim();
-        if (!extracted) {
-          setExtractError(t('new.pdfEmpty'));
-        } else if (extracted.length > 200_000) {
-          setExtractError(t('new.fullTextTooLong'));
-        } else {
-          setFullText(extracted);
-        }
-      } else {
+      if (!file.name.toLowerCase().endsWith('.pdf')) {
         setExtractError(t('new.unsupportedFile'));
+        return;
+      }
+
+      const pdfjsLib = await import('pdfjs-dist');
+      const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+
+      const data = new Uint8Array(await file.arrayBuffer());
+      const loadingTask = pdfjsLib.getDocument({ data });
+      const pdf = await loadingTask.promise;
+      const pages: string[] = [];
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        const text = content.items
+          .map((item) => ('str' in item ? item.str : ''))
+          .join(' ')
+          .trim();
+        if (text) pages.push(`[[PAGE:${pageNumber}]]\n${text}`);
+      }
+
+      await loadingTask.destroy();
+      const extracted = pages.join('\n\n').trim();
+      if (!extracted) {
+        setExtractError(t('new.pdfEmpty'));
+      } else if (extracted.length > 200_000) {
+        setExtractError(t('new.fullTextTooLong'));
+      } else {
+        setFullText(extracted);
       }
     } catch (extractFailure) {
       console.error(extractFailure);
@@ -106,6 +98,11 @@ export function NewSubmission() {
     event.preventDefault();
     if (!boot.activeTenant || !journalId) return;
 
+    if (!fullText.trim() || !fileName.toLowerCase().endsWith('.pdf')) {
+      setExtractError(t('new.pdfRequired'));
+      return;
+    }
+
     setSubmitting(true);
     setError(false);
     try {
@@ -117,7 +114,9 @@ export function NewSubmission() {
         keywords,
         articleType,
         coverLetter,
-        fullText: fullText.trim() || undefined,
+        fullText: fullText.trim(),
+        fullTextSource: 'pdf',
+        fileName,
       });
       navigate(`/manuscripts/${result.id}`);
     } catch {
@@ -216,7 +215,8 @@ export function NewSubmission() {
             <span>{t('new.fullText')}</span>
             <input
               type="file"
-              accept=".pdf,.txt,.md,.markdown"
+              accept=".pdf,application/pdf"
+              required
               onChange={(event) => void onFileChange(event)}
             />
             <small>{t('new.fullTextHint')}</small>
