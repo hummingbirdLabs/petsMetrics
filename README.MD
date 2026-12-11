@@ -98,7 +98,7 @@ petsMetrics/
 
 ## 本地开发
 
-前置：Node 20+、pnpm 11。
+前置：Node 22.22.2+、pnpm 11。
 
 ```bash
 pnpm install
@@ -179,7 +179,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 1. **确认构建配置**（Workers & Pages → petsmetrics → Settings → Builds & deployments）
    - Build command: `pnpm build`
    - Build output directory: `out`
-   - Node 版本：20（`.nvmrc` 已提供）
+   - Node 版本：22.22.2（`.nvmrc` 已提供；如 Pages 仍用旧版本，在环境变量里加 `NODE_VERSION=22.22.2`）
 
 2. **创建并绑定 D1**（新系统的表结构与旧站完全不同，不复用旧数据）
    ```bash
