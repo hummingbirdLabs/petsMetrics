@@ -107,7 +107,7 @@ export function AppShell() {
               className={`journal-item${activeJournalId === null ? ' active' : ''}`}
               onClick={() => handleJournalSelect(null)}
             >
-              <Icon name="layers" size={16} />
+              <Icon name="layers" size={17} />
               <span>{t('nav.allJournals')}</span>
             </button>
             {boot.journals.map((journal) => (
@@ -118,7 +118,7 @@ export function AppShell() {
                 onClick={() => handleJournalSelect(journal.id)}
                 title={journal.field}
               >
-                <Icon name="book" size={16} />
+                <Icon name="book" size={17} />
                 <span>{journal.name}</span>
               </button>
             ))}
@@ -129,7 +129,7 @@ export function AppShell() {
           {NAV_ITEMS.map((item) =>
             item.soon ? (
               <span key={item.to} className="nav-item nav-item-soon">
-                <Icon name={item.icon} size={17} />
+                <Icon name={item.icon} size={18} />
                 <span>{t(item.labelKey)}</span>
                 <span className="soon-badge">{t('nav.soon')}</span>
               </span>
@@ -140,7 +140,7 @@ export function AppShell() {
                 end={item.end}
                 className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
               >
-                <Icon name={item.icon} size={17} />
+                <Icon name={item.icon} size={18} />
                 <span>{t(item.labelKey)}</span>
               </NavLink>
             ),
