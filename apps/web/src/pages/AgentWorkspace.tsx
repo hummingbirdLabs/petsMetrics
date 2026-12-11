@@ -11,6 +11,7 @@ import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Icon } from '../components/Icon';
+import { Markdown } from '../components/Markdown';
 import { formatDate } from '../lib/format';
 
 const QUICK_PROMPTS: Record<string, string[]> = {
@@ -312,7 +313,12 @@ export function AgentWorkspace() {
                 {active.messages.map((message) => (
                   <div key={message.id} className={`agent-message agent-message-${message.role}`}>
                     <div className="agent-message-body">
-                      {message.content && <p>{message.content}</p>}
+                      {message.content &&
+                        (message.role === 'assistant' ? (
+                          <Markdown>{message.content}</Markdown>
+                        ) : (
+                          <p>{message.content}</p>
+                        ))}
                       {message.toolCalls.length > 0 && (
                         <div className="tool-chips">
                           {message.toolCalls.map((toolCall, index) => (
@@ -332,7 +338,7 @@ export function AgentWorkspace() {
                 {(streaming || liveTools.length > 0) && (
                   <div className="agent-message agent-message-assistant">
                     <div className="agent-message-body">
-                      {streaming && <p>{streaming}</p>}
+                      {streaming && <Markdown>{streaming}</Markdown>}
                       {liveTools.length > 0 && (
                         <div className="tool-chips">
                           {liveTools.map((toolCall, index) => (
