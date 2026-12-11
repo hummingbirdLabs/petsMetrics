@@ -46,8 +46,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(apiUrl(path), { credentials: 'include', ...init, headers });
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(body.error ?? `HTTP ${res.status}`, res.status);
+    const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
+    const code = `${body.error ?? `HTTP ${res.status}`} (${res.status})`;
+    throw new ApiError(body.detail ? `${code}: ${body.detail}` : code, res.status);
   }
   return (await res.json()) as T;
 }

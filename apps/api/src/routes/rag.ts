@@ -143,8 +143,23 @@ function isUploadedFile(value: unknown): value is UploadedFile {
 
 rag.post('/rag/documents/upload', async (c) => {
   const user = requireUser(c);
-  const form = await c.req.formData().catch(() => null);
-  if (!form) return c.json({ error: 'invalid_form' }, 400);
+  let form: FormData | null = null;
+  let formError: unknown = null;
+  try {
+    form = await c.req.formData();
+  } catch (error) {
+    formError = error;
+  }
+  if (!form) {
+    console.error('rag upload form parse failed', formError);
+    return c.json(
+      {
+        error: 'invalid_form',
+        detail: formError instanceof Error ? formError.message : String(formError ?? 'empty form'),
+      },
+      400,
+    );
+  }
 
   const tenantId = String(form.get('tenantId') ?? '').trim();
   if (!tenantId) return c.json({ error: 'missing_tenant' }, 400);
@@ -165,13 +180,18 @@ rag.post('/rag/documents/upload', async (c) => {
   if (file.size === 0) return c.json({ error: 'empty_file' }, 400);
   if (file.size > MAX_UPLOAD_BYTES) return c.json({ error: 'file_too_large' }, 400);
 
+  console.log('rag upload start', file.name, file.size, 'tenant', tenantId);
+
   let text = '';
   try {
     const extraction = await extractPdfText(await file.arrayBuffer());
     text = extraction.text.trim();
   } catch (error) {
-    console.error('rag pdf parse failed', error);
-    return c.json({ error: 'parse_failed' }, 422);
+    console.error('rag pdf parse failed', file.name, error);
+    return c.json(
+      { error: 'parse_failed', detail: error instanceof Error ? error.message : String(error) },
+      422,
+    );
   }
   if (!text) return c.json({ error: 'no_text_layer' }, 422);
 
@@ -212,8 +232,11 @@ rag.post('/rag/documents/upload', async (c) => {
     return c.json(response, 201);
   } catch (error) {
     await deleteRagDocument(c.env.DB, tenantId, id).catch(() => undefined);
-    console.error('rag pdf ingest failed', error);
-    return c.json({ error: 'ingest_failed' }, 500);
+    console.error('rag pdf ingest failed', file.name, error);
+    return c.json(
+      { error: 'ingest_failed', detail: error instanceof Error ? error.message : String(error) },
+      500,
+    );
   }
 });
 

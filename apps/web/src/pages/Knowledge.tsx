@@ -27,7 +27,7 @@ export function Knowledge() {
   const [files, setFiles] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [failedFiles, setFailedFiles] = useState<string[]>([]);
+  const [failedFiles, setFailedFiles] = useState<Array<{ name: string; reason: string }>>([]);
   const [ingesting, setIngesting] = useState(false);
   const [ingestError, setIngestError] = useState(false);
   const [ingestedChunks, setIngestedChunks] = useState<number | null>(null);
@@ -116,7 +116,7 @@ export function Knowledge() {
     try {
       if (files.length > 0) {
         let chunks = 0;
-        const failed: string[] = [];
+        const failed: Array<{ name: string; reason: string }> = [];
         for (let index = 0; index < files.length; index += 1) {
           setProgress({ done: index, total: files.length });
           try {
@@ -127,8 +127,11 @@ export function Knowledge() {
               file: files[index],
             });
             chunks += result.chunks;
-          } catch {
-            failed.push(files[index].name);
+          } catch (error) {
+            failed.push({
+              name: files[index].name,
+              reason: error instanceof Error ? error.message : 'unknown_error',
+            });
           }
         }
         setProgress({ done: files.length, total: files.length });
@@ -391,12 +394,22 @@ export function Knowledge() {
                 <p className="form-success">{t('knowledge.ingestSuccess', { n: ingestedChunks })}</p>
               )}
               {failedFiles.length > 0 && (
-                <p className="form-error">
-                  {t('knowledge.uploadFailed', {
-                    n: failedFiles.length,
-                    names: failedFiles.join(', '),
-                  })}
-                </p>
+                <>
+                  <p className="form-error">
+                    {t('knowledge.uploadFailed', {
+                      n: failedFiles.length,
+                      names: failedFiles.map((item) => item.name).join(', '),
+                    })}
+                  </p>
+                  <ul className="ingest-error-list">
+                    {failedFiles.map((item) => (
+                      <li key={item.name}>
+                        <strong>{item.name}</strong>
+                        <span>{item.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
 
               <div className="form-actions">
