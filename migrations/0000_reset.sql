@@ -1,5 +1,6 @@
 -- Reset local demo data (safe to re-run)
 DROP TABLE IF EXISTS precheck_runs;
+DROP TABLE IF EXISTS manuscript_files;
 DROP TABLE IF EXISTS manuscript_text;
 DROP TABLE IF EXISTS agent_runs;
 DROP TABLE IF EXISTS rag_chunks;

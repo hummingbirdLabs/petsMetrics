@@ -27,7 +27,9 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
 
   const res = await fetch(path, { credentials: 'include', ...init, headers });
   if (!res.ok) {
@@ -67,21 +69,10 @@ export const api = {
     q?: string;
   }) => request<{ manuscripts: ManuscriptSummary[] }>(`/api/manuscripts?${query(params)}`),
   manuscript: (id: string) => request<ManuscriptDetailResponse>(`/api/manuscripts/${id}`),
-  createManuscript: (payload: {
-    tenantId: string;
-    journalId: string;
-    title: string;
-    abstract: string;
-    keywords?: string;
-    articleType: string;
-    coverLetter?: string;
-    fullText?: string;
-    fullTextSource?: string;
-    fileName?: string;
-  }) =>
+  createManuscript: (payload: FormData) =>
     request<{ id: string; code: string }>('/api/manuscripts', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: payload,
     }),
   reviewers: (params: { tenantId: string; manuscriptId?: string }) =>
     request<{ reviewers: ReviewerOption[] }>(`/api/reviewers?${query(params)}`),

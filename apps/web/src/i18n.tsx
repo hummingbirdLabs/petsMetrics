@@ -288,6 +288,7 @@ const messages: Record<Locale, Record<string, string>> = {
     'type.data': '数据论文',
 
     'md.back': '返回稿件列表',
+    'md.downloadPdf': '下载 PDF',
     'md.abstract': '摘要',
     'md.keywords': '关键词',
     'md.reviews': '审稿意见',
@@ -627,6 +628,7 @@ const messages: Record<Locale, Record<string, string>> = {
     'type.data': 'Data paper',
 
     'md.back': 'Back to manuscripts',
+    'md.downloadPdf': 'Download PDF',
     'md.abstract': 'Abstract',
     'md.keywords': 'Keywords',
     'md.reviews': 'Peer review',

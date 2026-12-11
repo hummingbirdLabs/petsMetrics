@@ -21,6 +21,7 @@ export function NewSubmission() {
   const [coverLetter, setCoverLetter] = useState('');
   const [fullText, setFullText] = useState('');
   const [fileName, setFileName] = useState('');
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +49,7 @@ export function NewSubmission() {
     if (!file) return;
 
     setFileName(file.name);
+    setPdfFile(null);
     setExtracting(true);
     setExtractError(null);
     setFullText('');
@@ -81,9 +83,8 @@ export function NewSubmission() {
       const extracted = pages.join('\n\n').trim();
       if (!extracted) {
         setExtractError(t('new.pdfEmpty'));
-      } else if (extracted.length > 200_000) {
-        setExtractError(t('new.fullTextTooLong'));
       } else {
+        setPdfFile(file);
         setFullText(extracted);
       }
     } catch (extractFailure) {
@@ -98,7 +99,7 @@ export function NewSubmission() {
     event.preventDefault();
     if (!boot.activeTenant || !journalId) return;
 
-    if (!fullText.trim() || !fileName.toLowerCase().endsWith('.pdf')) {
+    if (!pdfFile || !fullText.trim()) {
       setExtractError(t('new.pdfRequired'));
       return;
     }
@@ -106,18 +107,18 @@ export function NewSubmission() {
     setSubmitting(true);
     setError(false);
     try {
-      const result = await api.createManuscript({
-        tenantId: boot.activeTenant.id,
-        journalId,
-        title,
-        abstract,
-        keywords,
-        articleType,
-        coverLetter,
-        fullText: fullText.trim(),
-        fullTextSource: 'pdf',
-        fileName,
-      });
+      const form = new FormData();
+      form.append('tenantId', boot.activeTenant.id);
+      form.append('journalId', journalId);
+      form.append('title', title);
+      form.append('abstract', abstract);
+      form.append('keywords', keywords);
+      form.append('articleType', articleType);
+      form.append('coverLetter', coverLetter);
+      form.append('fullText', fullText.trim());
+      form.append('file', pdfFile, pdfFile.name);
+
+      const result = await api.createManuscript(form);
       navigate(`/manuscripts/${result.id}`);
     } catch {
       setError(true);
@@ -235,7 +236,6 @@ export function NewSubmission() {
                   rows={10}
                   value={fullText}
                   onChange={(event) => setFullText(event.target.value)}
-                  maxLength={200000}
                 />
               </label>
             </>

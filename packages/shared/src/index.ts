@@ -130,6 +130,11 @@ export interface ManuscriptDetailResponse {
   decisions: DecisionItem[];
   activities: ActivityItem[];
   hasFullText: boolean;
+  file: {
+    name: string;
+    size: number;
+    version: number;
+  } | null;
   permissions: {
     viewerRole: string;
     canSeeReviewerNames: boolean;

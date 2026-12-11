@@ -10,7 +10,7 @@ import type {
 } from '@vertex/shared';
 import { MANUSCRIPT_STATUSES } from '@vertex/shared';
 import type { AppEnv } from '../types';
-import { roleInTenant } from '../lib/session';
+import { isEditorRole, roleInTenant } from '../lib/session';
 import { mapDetail, mapSummary, SUMMARY_COLUMNS } from '../lib/manuscripts';
 import type { ManuscriptDetailRow, ManuscriptListRow } from '../lib/manuscripts';
 import { recordActivity } from '../lib/activity';
@@ -218,13 +218,25 @@ manuscripts.get('/manuscripts/:id', async (c) => {
   )
     .bind(row.id)
     .first<{ ok: number }>();
+  const fileRow = await c.env.DB.prepare(
+    `SELECT file_name, size, version, text_key
+     FROM manuscript_files
+     WHERE manuscript_id = ? AND tenant_id = ?
+     ORDER BY version DESC, created_at DESC
+     LIMIT 1`,
+  )
+    .bind(row.id, row.tenant_id)
+    .first<{ file_name: string; size: number; version: number; text_key: string | null }>();
 
   return c.json({
     manuscript: mapDetail({ ...row, review_count: reviews.length, reviews_completed: reviewsCompleted }),
     reviews,
     decisions,
     activities,
-    hasFullText: Boolean(fullTextRow),
+    hasFullText: Boolean(fileRow?.text_key || fullTextRow),
+    file: fileRow
+      ? { name: fileRow.file_name, size: fileRow.size, version: fileRow.version }
+      : null,
     permissions: {
       viewerRole: role,
       canSeeReviewerNames: isEditor,
@@ -237,34 +249,37 @@ manuscripts.get('/manuscripts/:id', async (c) => {
   });
 });
 
-interface CreateManuscriptBody {
-  tenantId?: string;
-  journalId?: string;
-  title?: string;
-  abstract?: string;
-  keywords?: string;
-  articleType?: string;
-  coverLetter?: string;
-  fullText?: string;
-  fullTextSource?: string;
-  fileName?: string;
+function formString(form: FormData, key: string): string {
+  const value = form.get(key);
+  return typeof value === 'string' ? value.trim() : '';
 }
 
 manuscripts.post('/manuscripts', async (c) => {
   const user = requireUser(c);
-  const body = (await c.req.json().catch(() => null)) as CreateManuscriptBody | null;
-  if (!body) return c.json({ error: 'invalid_body' }, 400);
 
-  const tenantId = body.tenantId?.trim();
+  let form: FormData;
+  try {
+    form = await c.req.formData();
+  } catch {
+    return c.json({ error: 'invalid_body' }, 400);
+  }
+
+  const tenantId = formString(form, 'tenantId');
   if (!tenantId) return c.json({ error: 'missing_tenant' }, 400);
 
   const role = requireTenantAccess(c, tenantId);
   if (role !== 'author') return c.json({ error: 'forbidden' }, 403);
 
-  const journalId = body.journalId?.trim();
-  const title = body.title?.trim() ?? '';
-  const abstract = body.abstract?.trim() ?? '';
-  const articleType = (body.articleType ?? 'research') as ArticleType;
+  const journalId = formString(form, 'journalId');
+  const title = formString(form, 'title');
+  const abstract = formString(form, 'abstract');
+  const articleType = (formString(form, 'articleType') || 'research') as ArticleType;
+  const fullText = formString(form, 'fullText');
+  const pdfEntry = form.get('file');
+  if (!pdfEntry || typeof pdfEntry === 'string') {
+    return c.json({ error: 'pdf_required' }, 400);
+  }
+  const pdf = pdfEntry as File;
 
   if (
     !journalId ||
@@ -278,6 +293,15 @@ manuscripts.post('/manuscripts', async (c) => {
   if (!ARTICLE_TYPES.includes(articleType)) {
     return c.json({ error: 'invalid_article_type' }, 400);
   }
+  if (pdf.size === 0) {
+    return c.json({ error: 'pdf_required' }, 400);
+  }
+  if (!pdf.name.toLowerCase().endsWith('.pdf') && pdf.type !== 'application/pdf') {
+    return c.json({ error: 'pdf_required' }, 400);
+  }
+  if (!fullText) {
+    return c.json({ error: 'pdf_parse_required' }, 400);
+  }
 
   const journal = await c.env.DB.prepare(
     'SELECT id, code_prefix FROM journals WHERE id = ? AND tenant_id = ?',
@@ -286,27 +310,15 @@ manuscripts.post('/manuscripts', async (c) => {
     .first<{ id: string; code_prefix: string }>();
   if (!journal) return c.json({ error: 'invalid_journal' }, 400);
 
-  const keywords = (body.keywords ?? '')
+  const keywords = formString(form, 'keywords')
     .split(/[;,，；]/)
     .map((keyword) => keyword.trim())
     .filter(Boolean)
     .slice(0, 8)
     .join('; ');
-  const coverLetter = body.coverLetter?.trim() || null;
+  const coverLetter = formString(form, 'coverLetter') || null;
   if (coverLetter && coverLetter.length > 5000) {
     return c.json({ error: 'cover_letter_too_long' }, 400);
-  }
-
-  const fullText = body.fullText?.trim() ?? '';
-  const fullTextSource = body.fullTextSource?.trim().toLowerCase();
-  const fileName = body.fileName?.trim() ?? '';
-  const isPdf = fullTextSource === 'pdf' && /\.pdf$/i.test(fileName);
-
-  if (!fullText || !isPdf) {
-    return c.json({ error: 'pdf_required' }, 400);
-  }
-  if (fullText.length > 200_000) {
-    return c.json({ error: 'full_text_too_long' }, 400);
   }
 
   const now = new Date().toISOString();
@@ -321,6 +333,24 @@ manuscripts.post('/manuscripts', async (c) => {
   const nextSeq = Number.isFinite(lastSeq) ? lastSeq + 1 : 1;
   const code = `${prefix}-${year}-${String(nextSeq).padStart(3, '0')}`;
   const id = crypto.randomUUID();
+  const fileId = crypto.randomUUID();
+
+  const pdfKey = `manuscripts/${tenantId}/${id}/v1/original.pdf`;
+  const textKey = `manuscripts/${tenantId}/${id}/v1/extracted.txt`;
+
+  try {
+    await c.env.MANUSCRIPTS.put(pdfKey, pdf.stream(), {
+      httpMetadata: { contentType: pdf.type || 'application/pdf' },
+      customMetadata: { tenantId, manuscriptId: id, kind: 'manuscript' },
+    });
+    await c.env.MANUSCRIPTS.put(textKey, fullText, {
+      httpMetadata: { contentType: 'text/plain; charset=utf-8' },
+      customMetadata: { tenantId, manuscriptId: id, kind: 'extracted-text' },
+    });
+  } catch (error) {
+    console.error('r2 upload failed', error);
+    return c.json({ error: 'file_storage_failed' }, 500);
+  }
 
   const statements = [
     c.env.DB.prepare(
@@ -330,13 +360,19 @@ manuscripts.post('/manuscripts', async (c) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, ?, ?)`,
     ).bind(id, tenantId, journalId, user.id, code, title, abstract, keywords, articleType, coverLetter, now, now, now),
     c.env.DB.prepare(
-      `INSERT INTO manuscript_text
-         (manuscript_id, tenant_id, content, char_count, source_type, source_name, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'pdf', ?, ?, ?)`,
-    ).bind(id, tenantId, fullText, fullText.length, fileName, now, now),
+      `INSERT INTO manuscript_files
+         (id, tenant_id, manuscript_id, kind, file_name, content_type, size, storage_key, text_key,
+          version, uploaded_by, created_at)
+       VALUES (?, ?, ?, 'manuscript', ?, ?, ?, ?, ?, 1, ?, ?)`,
+    ).bind(fileId, tenantId, id, pdf.name, pdf.type || 'application/pdf', pdf.size, pdfKey, textKey, user.id, now),
   ];
 
-  await c.env.DB.batch(statements);
+  try {
+    await c.env.DB.batch(statements);
+  } catch (error) {
+    await c.env.MANUSCRIPTS.delete([pdfKey, textKey]);
+    throw error;
+  }
 
   await recordActivity(c.env.DB, {
     tenantId,
@@ -348,6 +384,53 @@ manuscripts.post('/manuscripts', async (c) => {
   });
 
   return c.json({ id, code }, 201);
+});
+
+manuscripts.get('/manuscripts/:id/file', async (c) => {
+  const user = requireUser(c);
+  const manuscriptId = c.req.param('id');
+  const manuscript = await c.env.DB.prepare(
+    'SELECT id, tenant_id, author_id FROM manuscripts WHERE id = ?',
+  )
+    .bind(manuscriptId)
+    .first<{ id: string; tenant_id: string; author_id: string }>();
+  if (!manuscript) return c.json({ error: 'not_found' }, 404);
+
+  const role = roleInTenant(user, manuscript.tenant_id);
+  if (!role) return c.json({ error: 'forbidden' }, 403);
+
+  const isAuthor = manuscript.author_id === user.id;
+  const isReviewer = Boolean(
+    await c.env.DB.prepare(
+      "SELECT 1 AS ok FROM reviews WHERE manuscript_id = ? AND reviewer_id = ? AND status IN ('invited', 'accepted', 'completed') LIMIT 1",
+    )
+      .bind(manuscriptId, user.id)
+      .first<{ ok: number }>(),
+  );
+  if (!isEditorRole(role) && !isAuthor && !isReviewer) {
+    return c.json({ error: 'forbidden' }, 403);
+  }
+
+  const file = await c.env.DB.prepare(
+    `SELECT file_name, content_type, size, storage_key
+     FROM manuscript_files
+     WHERE manuscript_id = ? AND tenant_id = ?
+     ORDER BY version DESC, created_at DESC
+     LIMIT 1`,
+  )
+    .bind(manuscriptId, manuscript.tenant_id)
+    .first<{ file_name: string; content_type: string; size: number; storage_key: string }>();
+  if (!file) return c.json({ error: 'file_not_found' }, 404);
+
+  const object = await c.env.MANUSCRIPTS.get(file.storage_key);
+  if (!object) return c.json({ error: 'file_not_found' }, 404);
+
+  const headers = new Headers();
+  headers.set('content-type', file.content_type || 'application/pdf');
+  headers.set('content-length', String(file.size));
+  headers.set('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.file_name)}`);
+  headers.set('cache-control', 'private, max-age=0, must-revalidate');
+  return new Response(object.body, { headers });
 });
 
 export default manuscripts;

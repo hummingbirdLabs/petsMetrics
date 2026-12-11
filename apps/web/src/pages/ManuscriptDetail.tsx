@@ -93,7 +93,7 @@ export function ManuscriptDetail() {
     );
   }
 
-  const { manuscript, reviews, decisions, activities, hasFullText, permissions } = data;
+  const { manuscript, reviews, decisions, activities, hasFullText, file, permissions } = data;
   const volumeIssue = [manuscript.volume, manuscript.issue].filter(Boolean).join(' / ');
   const tenantId = boot?.activeTenant?.id ?? '';
   const { myReviewId, myReviewStatus } = permissions;
@@ -138,6 +138,17 @@ export function ManuscriptDetail() {
           <span className="muted">
             {t('md.submitted')} {formatDate(manuscript.submittedAt, locale)}
           </span>
+          {file && (
+            <a
+              className="btn btn-outline btn-sm"
+              href={`/api/manuscripts/${manuscript.id}/file`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="file" size={15} />
+              {t('md.downloadPdf')}
+            </a>
+          )}
         </div>
       </header>
 

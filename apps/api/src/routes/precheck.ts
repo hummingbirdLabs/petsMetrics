@@ -62,16 +62,35 @@ precheck.post('/manuscripts/:id/precheck', async (c) => {
   const authorized = await authorizeManuscript(c, manuscriptId);
   if (!authorized.ok) return c.json({ error: authorized.error }, authorized.status);
 
-  const fullText = await c.env.DB.prepare(
-    'SELECT content FROM manuscript_text WHERE manuscript_id = ? AND tenant_id = ?',
+  const fileRow = await c.env.DB.prepare(
+    `SELECT text_key
+     FROM manuscript_files
+     WHERE manuscript_id = ? AND tenant_id = ?
+     ORDER BY version DESC, created_at DESC
+     LIMIT 1`,
   )
     .bind(manuscriptId, authorized.manuscript.tenant_id)
-    .first<{ content: string }>();
+    .first<{ text_key: string | null }>();
 
-  if (!fullText) return c.json({ error: 'full_text_missing' }, 409);
+  let content: string | null = null;
+  if (fileRow?.text_key) {
+    const object = await c.env.MANUSCRIPTS.get(fileRow.text_key);
+    if (object) content = await object.text();
+  }
+
+  if (!content) {
+    const fullText = await c.env.DB.prepare(
+      'SELECT content FROM manuscript_text WHERE manuscript_id = ? AND tenant_id = ?',
+    )
+      .bind(manuscriptId, authorized.manuscript.tenant_id)
+      .first<{ content: string }>();
+    content = fullText?.content ?? null;
+  }
+
+  if (!content) return c.json({ error: 'full_text_missing' }, 409);
 
   const started = Date.now();
-  const analysis = await analyzeManuscript(fullText.content, focus, createModelRouter(c.env));
+  const analysis = await analyzeManuscript(content, focus, createModelRouter(c.env));
   const runId = crypto.randomUUID();
 
   try {
