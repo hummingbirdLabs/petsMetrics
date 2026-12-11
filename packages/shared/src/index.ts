@@ -424,3 +424,53 @@ export interface DashboardData {
   activity: ActivityItem[];
   reviewers: ReviewerLoad[];
 }
+
+export type ReferenceCheckStatus =
+  | 'verified'
+  | 'matched'
+  | 'retracted'
+  | 'doi_mismatch'
+  | 'not_found'
+  | 'unavailable'
+  | 'unchecked';
+
+export interface CrossrefRecord {
+  doi: string;
+  url: string;
+  title: string | null;
+  containerTitle: string | null;
+  publisher: string | null;
+  type: string | null;
+  year: number | null;
+  authors: string[];
+  retracted: boolean;
+}
+
+export interface ReferenceCheckItem {
+  index: number;
+  raw: string;
+  doi: string | null;
+  status: ReferenceCheckStatus;
+  note: string | null;
+  crossref: CrossrefRecord | null;
+}
+
+export interface ReferenceCheckSummary {
+  verified: number;
+  matched: number;
+  retracted: number;
+  doiMismatch: number;
+  notFound: number;
+  unavailable: number;
+  unchecked: number;
+}
+
+export interface ReferenceCheckReport {
+  checkedAt: string;
+  limit: number;
+  source: 'reference_section' | 'doi_scan';
+  total: number;
+  summary: ReferenceCheckSummary;
+  items: ReferenceCheckItem[];
+}
+

@@ -13,6 +13,7 @@ import authorAsk from './routes/author-ask';
 import reviewTask from './routes/review-task';
 import agentHarness from './routes/agent-harness';
 import agent from './routes/agent';
+import mcp from './routes/mcp';
 import dashboard from './routes/dashboard';
 import { sessionMiddleware } from './middleware/session';
 import type { AppEnv, Env } from './types';
@@ -40,7 +41,13 @@ app.use(
     },
     credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type'],
+    allowHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'Mcp-Session-Id',
+      'Mcp-Protocol-Version',
+    ],
     maxAge: 86400,
   }),
 );
@@ -63,6 +70,7 @@ app.route('/api', authorAsk);
 app.route('/api', reviewTask);
 app.route('/api', agentHarness);
 app.route('/api', agent);
+app.route('/api', mcp);
 app.route('/api', dashboard);
 
 app.onError((err, c) => {

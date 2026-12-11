@@ -25,8 +25,9 @@
 - 已完成 P1-lite：作者投稿（PDF 必填 + R2 + 异步解析 + 元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
 - 已完成 P3-lite：作者上传 PDF 即投稿成功、后台异步解析与失败重试、作者 AI 投稿助手（基于本人稿件全文 + 期刊政策 + 匿名审稿意见的问答；无 AI 时返回相关片段）、审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人 AI 审稿任务（DeepSeek + Vercel AI SDK Harness，产出结构化审稿草稿并填入审稿表单）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness。
 - 已完成通用 AI Agent 工作台：`/agent` 持久会话、作者/审稿人/编辑角色工具目录、DeepSeek + AI SDK tool loop、审稿提交/编辑决定/邀请审稿人的直接写工具、`agent_sessions` + `agent_messages` 会话持久化、Queue 后台任务、SSE 流式输出与工具轨迹审计。
-- 尚未实现：PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务、MCP 外部工具接入、跨会话长期记忆。
-- 非目标：复刻 ScholarOne 全部功能、真实支付/Crossref、微服务/K8s、多区域容灾、跨租户 Agent。
+- 已完成 Crossref 能力：稿件详情页「参考文献核验」、`POST /api/manuscripts/:id/references/verify`、Agent 工具 `crossref_lookup_doi` / `crossref_verify_references`，以及最小 MCP 端点 `POST /api/mcp`（Streamable HTTP JSON-RPC）。
+- 尚未实现：PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务、更多 MCP 外部工具（OpenAlex、ORCID、邮件/日历）、跨会话长期记忆。
+- 非目标：复刻 ScholarOne 全部功能、真实支付、微服务/K8s、多区域容灾、跨租户 Agent。
 
 ## 审阅入口（给新对话中的 AI）
 
@@ -46,14 +47,14 @@
 | P0 基础平台 | 已完成 | 登录、JWT Cookie、租户切换、稿件列表/详情、编辑工作台、中英双语 |
 | P1-lite 评审写流程 | 已完成 | 作者投稿、邀请审稿人、接受/拒绝/提交意见、编辑决定、状态流转、活动审计 |
 | P2 出版生产 | 未开始 | JATS/DOI、卷期编排、期刊站点配置 |
-| P3-lite AI | 已完成 | PDF 存 R2 + 解析、作者 AI 投稿助手、审稿人 AI 预审、审稿人 AI 审稿任务（AI SDK Harness）、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
+| P3-lite AI | 已完成 | PDF 存 R2 + 解析、作者 AI 投稿助手、审稿人 AI 预审、审稿人 AI 审稿任务（AI SDK Harness）、审稿人推荐、政策问答 RAG、知识库 RAG、通用 Agent 工作台、Crossref 参考文献核验 + MCP 端点、只读编辑 Agent Harness |
 | P4 演示打磨 | 未开始 | 更多种子数据、性能与可访问性 |
 
 已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库、作者问答和预审的 LLM 分析需要在绑定 `AI` 后才会执行。审稿人 AI 审稿任务优先走 DeepSeek（`DEEPSEEK_API_KEY`），失败后回退 Workers AI，最后回退规则草稿；本地没有 DeepSeek key 和 AI 绑定时只能验证规则草稿。生产环境在 `apps/api/wrangler.toml` 的 `[env.production]` 中声明了 `AI` 绑定（`pnpm deploy:api` 会带上）；本地 `wrangler dev` 不加载该环境。知识库 PDF 批量入库依赖本地 Python + PyMuPDF，`/api/rag` 入库接口只接收文本；投稿页的 PDF 先保存到 R2，再由后台 `unpdf` 解析，解析失败不阻止投稿。原始 PDF 存在 R2，解析文本在解析成功后写入 R2 的 text object，D1 只存文件元数据、解析状态和 text key。部署侧仍需创建 D1、R2、绑定 `DB`/`MANUSCRIPTS`、设置 `JWT_SECRET` 并推送 `main`，详见「部署到 Cloudflare Pages」。
 
 ## 给后续 AI 协作者
 
-- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库/作者问稿，`@cf/meta/llama-3.3-70b-instruct-fp8-fast` 用于政策问答、作者问稿和只读编辑 Agent，兜底模型为 `@cf/meta/llama-4-scout-17b-16e-instruct`；生产环境在 `[env.production]` 中启用，本地默认不加载）；审稿人 AI 审稿任务与通用 Agent 工作台使用 Vercel AI SDK + DeepSeek（`deepseek-chat`）；通用 Agent 通过 Cloudflare Queue 跑后台任务，通过 SSE 流式输出；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有角色工具目录、会话持久化、工具轨迹和审计；没有 AI Gateway，也没有 MCP。
+- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库/作者问稿，`@cf/meta/llama-3.3-70b-instruct-fp8-fast` 用于政策问答、作者问稿和只读编辑 Agent，兜底模型为 `@cf/meta/llama-4-scout-17b-16e-instruct`；生产环境在 `[env.production]` 中启用，本地默认不加载）；审稿人 AI 审稿任务与通用 Agent 工作台使用 Vercel AI SDK + DeepSeek（`deepseek-chat`）；通用 Agent 通过 Cloudflare Queue 跑后台任务，通过 SSE 流式输出；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有角色工具目录、会话持久化、工具轨迹和审计；没有 AI Gateway；已内置一个最小 MCP 端点（Crossref 工具），不是完整 MCP 网关。
 - 不要为了演示而伪造 AI 能力；如果 README 或 UI 写“AI 已接入”，必须同时有真实 binding、接口和可复现的调用链。
 - 多租户是硬约束：所有查询、检索、工具调用都必须带 `tenant_id`，并在服务端校验 membership；RAG 向量检索也必须先做租户过滤。
 - 写操作边界：旧的审稿人 AI 审稿任务和只读编辑 Agent 仍只产出草稿；通用 AI Agent 工作台的写工具会按用户指令直接执行（提交审稿、提交编辑决定、邀请审稿人），没有二次确认弹窗，但必须在服务端校验角色/租户并写入 `activities`、`agent_messages` 审计。不要把写工具暴露给无权角色。
@@ -66,7 +67,7 @@
 
 | 层 | 选型 |
 | --- | --- |
-| 前端 | Vite + React 19 + React Router 7，自研 CSS 设计系统（学术海军蓝 + 金色） |
+| 前端 | Vite + React 19 + React Router 7，自研 CSS 设计系统（深海军蓝 + 电光靛蓝，Inter / 系统无衬线字体） |
 | API | Hono，独立部署为 Cloudflare Worker（`api.petsmetrics.com`） |
 | 数据库 | Cloudflare D1（SQLite），手写 SQL，无 ORM |
 | 静态资源 | Cloudflare Pages（构建输出 `out/`），Functions 仅负责 SPA 回退 |
@@ -282,6 +283,20 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
   - 检索：先按租户/期刊过滤，再做关键词（中英混合分词）+ 可选 `bge-m3` embedding 余弦的混合排序；默认 top 6，低于阈值不返回。
   - 生成：`POST /api/rag/ask` 用 Llama 基于编号片段生成回答，要求 `[1][2]` 引用；没有 AI 时返回片段与来源，`mode=extractive`。
   - 边界：D1 版本每次最多扫描 4000 个 chunk，适合演示/中小知识库；大规模语料应接 Vectorize。
+- **RAG 在哪里体验**
+  - 期刊政策问答：`/assistant`（侧栏「AI 助手」），任意角色可用，回答附政策条款标题/章节。
+  - 知识库问答：`/knowledge`（侧栏「知识库」）；编辑/所有者/平台管理员额外看到「文档入库」表单和文档列表，可粘贴文本或用 `scripts/ingest_pdf.py` 批量入库。
+  - 稿件内 RAG：作者详情页「AI 投稿助手」、审稿人「AI 审稿草稿」、编辑「AI 预审」都复用同一套检索（稿件全文 + 政策 + 知识库）。
+  - Agent 工具：`/agent` 对话中的 `policy_search` 与 `knowledge_search` 会直接调用 RAG。
+  - 注意：政策条款来自 seed 数据；知识库必须先入库，否则检索为空。作者/审稿人看不到入库表单是角色限制，不是功能缺失。
+- **已实现：Crossref 参考文献核验（MCP 工具）**
+  - 入口：稿件详情页「参考文献核验」卡片；接口 `POST /api/manuscripts/:id/references/verify`；作者、编辑和被分配审稿人均可运行。
+  - 抽取：识别 References / Bibliography / 参考文献标题，兼容 `[1]` 编号、APA/Harvard 作者-年份和 DOI 直扫；PDF 的 `[[PAGE:n]]` 标记会被清理。
+  - 核验：有 DOI 时查 Crossref `/works/{doi}`，比对题名并检查 `updated-by` 的撤稿/撤销状态；无 DOI 的条目用 `query.bibliographic` 做标题匹配（每次最多 3 条）。
+  - 状态：`verified` / `matched` / `retracted` / `doi_mismatch` / `not_found` / `unavailable`（Crossref 超时）/ `unchecked`。
+  - MCP：`POST /api/mcp` 提供 Streamable HTTP JSON-RPC（`initialize` / `tools/list` / `tools/call`），暴露 `crossref_lookup_doi` 与 `crossref_verify_references`；使用当前登录 Cookie 鉴权，稿件工具会校验租户与角色。
+  - Agent：`crossref_lookup_doi`、`crossref_verify_references` 已加入角色工具目录，可在 `/agent` 对话中直接核验。
+  - 性能：Crossref 首次调用可能较慢（本机实测 4–25s），结果按 DOI 在 Worker 实例内缓存 24h；UI 默认核验 5 条，可用 `CROSSREF_MAILTO` 配置礼貌池邮箱。
 - **已实现：作者 PDF 投稿 + 异步解析 + 审稿人 AI 预审**
   - 作者上传 PDF 即投稿成功，原文件立即存入 R2；解析在后台进行，失败不阻止投稿和审稿。
   - 解析状态：`pending → parsing → ready / failed`；失败可在稿件详情页重试。
@@ -323,7 +338,7 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
   - 回退：未配置 AI、生成失败或 JSON 解析失败时，使用规则分析生成摘要和模板草稿，UI 标注「规则分析」。
   - 审计：每次运行写入 `agent_runs`（租户、稿件、用户、模式、模型、工具轨迹、引用、延迟）；编辑可通过 `GET /api/agent/runs` 查看最近记录。
 - **为什么暂不上 Vectorize**：政策语料和审稿人池都很小，知识库当前是演示规模；D1 里存 embedding JSON + Worker 内余弦足够跑通链路。当语料变成编辑可维护、chunk 数到数万以上，再把 embedding 写入 Vectorize 并加 `tenant_id` 元数据过滤。
-- **下一步：Agent 增强**：Vectorize、AI Gateway、MCP、跨会话长期记忆、更多角色工具、Agent 审计查看页；通用 Agent 的写工具已经按产品要求直接执行，修改时必须保持服务端权限校验和审计。
+- **下一步：Agent 增强**：Vectorize、AI Gateway、更多 MCP 连接器（OpenAlex、ORCID、邮件/日历）、跨会话长期记忆、更多角色工具、Agent 审计查看页；通用 Agent 的写工具已经按产品要求直接执行，修改时必须保持服务端权限校验和审计。
 
 ## 常见问题
 

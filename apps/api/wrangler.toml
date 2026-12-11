@@ -14,6 +14,7 @@ AI_CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 AI_CHAT_FALLBACK_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 AI_EMBEDDING_MODEL = "@cf/baai/bge-m3"
 RAG_SCAN_LIMIT = "4000"
+CROSSREF_MAILTO = "contact@future-vertex.com"
 
 [[d1_databases]]
 binding = "DB"
@@ -52,6 +53,7 @@ AI_EMBEDDING_MODEL = "@cf/baai/bge-m3"
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 DEEPSEEK_MODEL = "deepseek-chat"
 RAG_SCAN_LIMIT = "4000"
+CROSSREF_MAILTO = "contact@future-vertex.com"
 
 # Bindings are not inherited by Wrangler environments, so D1 and R2 are
 # repeated here with the same targets as the top-level configuration.

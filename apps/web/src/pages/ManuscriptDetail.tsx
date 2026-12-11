@@ -7,6 +7,7 @@ import type {
   EditorialAgentResponse,
   ManuscriptDetailResponse,
   PrecheckResponse,
+  ReferenceCheckReport,
   ReviewerOption,
   ReviewerRecommendationResponse,
   ReviewTaskResponse,
@@ -193,6 +194,8 @@ export function ManuscriptDetail() {
           {permissions.canPrecheck && (
             <PrecheckPanel manuscriptId={manuscript.id} hasFullText={hasFullText} />
           )}
+
+          {hasFullText && <ReferenceCheckPanel manuscriptId={manuscript.id} />}
 
           {canInvite && tenantId && (
             <InvitePanel
@@ -1886,6 +1889,154 @@ function PrecheckPanel({
             </div>
           )}
         </>
+      )}
+    </section>
+  );
+}
+
+function ReferenceCheckPanel({ manuscriptId }: { manuscriptId: string }) {
+  const { t, locale } = useI18n();
+  const [report, setReport] = useState<ReferenceCheckReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<'missing' | 'server' | null>(null);
+
+  useEffect(() => {
+    setReport(null);
+    setError(null);
+  }, [manuscriptId]);
+
+  const run = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api.verifyReferences(manuscriptId);
+      setReport(result.report);
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.status === 409 ? 'missing' : 'server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const problemCount = report
+    ? report.summary.retracted +
+      report.summary.doiMismatch +
+      report.summary.notFound +
+      report.summary.unavailable
+    : 0;
+
+  return (
+    <section className="card refcheck-card">
+      <header className="card-head">
+        <div>
+          <h3>{t('refCheck.title')}</h3>
+          <p>{t('refCheck.hint')}</p>
+        </div>
+        <span className="mode-badge mode-generated">Crossref</span>
+      </header>
+
+      <div className="action-row">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={loading}
+          onClick={() => void run()}
+        >
+          {loading ? t('refCheck.running') : t('refCheck.run')}
+        </button>
+        {report && (
+          <span className="muted">
+            {t('refCheck.checked', {
+              n: report.items.filter((item) => item.status !== 'unchecked').length,
+            })}{' '}
+            · {formatDate(report.checkedAt, locale)}
+          </span>
+        )}
+      </div>
+
+      {error && (
+        <p className="form-error">
+          {error === 'missing' ? t('refCheck.noFullText') : t('refCheck.error')}
+        </p>
+      )}
+
+      {loading && (
+        <div className="state-card state-card-inline">
+          <span className="spinner" />
+          <p>{t('refCheck.running')}</p>
+        </div>
+      )}
+
+      {report && (
+        <div className="refcheck-result">
+          <div className="refcheck-summary">
+            <span className="refcheck-stat refcheck-stat-ok">
+              {t('refCheck.status.verified')} · {report.summary.verified + report.summary.matched}
+            </span>
+            {report.summary.retracted > 0 && (
+              <span className="refcheck-stat refcheck-stat-danger">
+                {t('refCheck.status.retracted')} · {report.summary.retracted}
+              </span>
+            )}
+            {report.summary.doiMismatch > 0 && (
+              <span className="refcheck-stat refcheck-stat-warn">
+                {t('refCheck.status.doi_mismatch')} · {report.summary.doiMismatch}
+              </span>
+            )}
+            {report.summary.notFound > 0 && (
+              <span className="refcheck-stat refcheck-stat-warn">
+                {t('refCheck.status.not_found')} · {report.summary.notFound}
+              </span>
+            )}
+            {report.summary.unavailable > 0 && (
+              <span className="refcheck-stat refcheck-stat-danger">
+                {t('refCheck.status.unavailable')} · {report.summary.unavailable}
+              </span>
+            )}
+            {report.summary.unchecked > 0 && (
+              <span className="refcheck-stat">
+                {t('refCheck.unchecked')} · {report.summary.unchecked}
+              </span>
+            )}
+          </div>
+
+          {problemCount === 0 && (
+            <p className="form-success">{t('refCheck.allClear')}</p>
+          )}
+
+          <ul className="refcheck-list">
+            {report.items.map((item) => {
+              const record = item.crossref;
+              return (
+                <li key={item.index} className={`refcheck-item refcheck-item-${item.status}`}>
+                  <div className="refcheck-item-head">
+                    <span className={`refcheck-badge refcheck-badge-${item.status}`}>
+                      {t(`refCheck.status.${item.status}`)}
+                    </span>
+                    <span className="refcheck-item-title">
+                      {record?.title ?? item.raw.slice(0, 160)}
+                    </span>
+                  </div>
+                  <div className="refcheck-meta">
+                    {record?.containerTitle && <span>{record.containerTitle}</span>}
+                    {record?.year && <span>{record.year}</span>}
+                    {record?.authors.length ? (
+                      <span>{record.authors.slice(0, 3).join(', ')}</span>
+                    ) : null}
+                    {record?.url && (
+                      <a href={record.url} target="_blank" rel="noreferrer noopener">
+                        {record.doi}
+                      </a>
+                    )}
+                  </div>
+                  {item.note && <p className="refcheck-note">{item.note}</p>}
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="assistant-disclaimer">{t('refCheck.disclaimer')}</p>
+        </div>
       )}
     </section>
   );

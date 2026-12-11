@@ -80,14 +80,18 @@
 - 线上已验证审稿人任务：`reviewer3@vertex.demo` 对 `ms_002` 调用 `review-task`，`provider=deepseek`、`model=deepseek-chat`、`recommendation=major_revision`、5 条原文证据、4 条政策、latency 12.8s、1223 input / 2138 output tokens；审计写入 `agent_tasks`。
 - Workers AI chat 模型已从已下线的 `@cf/meta/llama-3.1-8b-instruct` 切换为 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；线上已验证作者问稿生成中文回答、政策问答 `mode=generated`/`retrieval=semantic`、预审 `mode=generated`。
 - 线上已验证：登录、`/api/auth/me`、CORS 预检。
+- 已实现 Crossref 参考文献核验：稿件详情页「参考文献核验」、`POST /api/manuscripts/:id/references/verify`、Agent 工具 `crossref_lookup_doi` / `crossref_verify_references`。
+- 已实现最小 MCP 端点 `POST /api/mcp`（Streamable HTTP JSON-RPC：`initialize` / `tools/list` / `tools/call`），暴露 Crossref 两个工具；使用登录 Cookie 鉴权并校验稿件租户/角色。
+- 本地已验证：DOI 丰富的 27 页海洋论文（`FQ-2026-019`）5/5 DOI 核验通过；29 页 arXiv 论文无 References 标题时可通过 `[1]…[n]` 编号回退抽取并标题匹配；MCP `initialize`、`tools/list`、`tools/call` 均返回正确 JSON-RPC 结果。Crossref 首次调用本机实测 4–25s，已加 24h 实例内缓存。
 
 ## 待办
 
-1. **提交并推送**：通用 Agent 工作台、Queue、`0010_agent_sessions.sql`、PDF 解析内存优化、模型切换等改动尚未 commit / push（由用户自己完成）。API 已部署，但生产前端还没有 `/agent` 页面，推送后 Pages 重建才可见。
+1. **提交并推送**：通用 Agent 工作台、Queue、`0010_agent_sessions.sql`、PDF 解析内存优化、模型切换、Crossref/MCP、配色与 Markdown 渲染等改动尚未 commit / push（由用户自己完成）。API 已部署旧版本，Crossref/MCP 需要重新部署后才在生产可用。
 2. **推送后验证**：`/agent` → 新建绑定 `ms_002` 的会话 → 让 AI 只读总结 / 直接审稿并提交 → 检查会话、工具轨迹和审稿状态；再测试后台运行。
 3. **业务回归**：在 `https://petsmetrics.com` 重新登录 → 新建投稿上传 PDF → 详情页 `pending → ready` → 下载原 PDF → 上传损坏 PDF 验证失败与重试；作者 `FQ-2026-011` 验证「AI 投稿助手」。
-4. 生产级增强（未做）：Queue 死信/重试策略、独立解析服务/Container + OCR、跨会话长期记忆、MCP。
-5. Pages 项目里旧的 D1 / R2 / AI 绑定已不再使用，可择机清理。
+4. **Crossref 上线验证**：部署 API 后，在稿件详情页核验参考文献，并用 `POST /api/mcp` 的 `tools/list`/`tools/call` 验证生产可用性与延迟。
+5. 生产级增强（未做）：Queue 死信/重试策略、独立解析服务/Container + OCR、跨会话长期记忆、更多 MCP 连接器（OpenAlex、ORCID、邮件/日历）。
+6. Pages 项目里旧的 D1 / R2 / AI 绑定已不再使用，可择机清理。
 
 ## 验证命令
 
@@ -103,6 +107,7 @@ curl https://api.petsmetrics.com/api/health
 - 解析在 Worker 请求内同步完成，受 Cloudflare CPU / 内存限制；已通过关闭字体渲染/图片解码 + 4 页批处理显著降低内存，但超大 PDF 或扫描件仍可能失败（扫描件无文本层会明确报错）。
 - 本地 `wrangler dev` 不加载 `[env.production]`，因此本地作者问稿与预审都走抽取式/启发式回退；审稿人任务与通用 Agent 需在 `.dev.vars` 配 `DEEPSEEK_API_KEY` 才会走 DeepSeek。
 - 通用 Agent 的写工具会直接执行；如果用户只想拿草稿，必须在指令里明确说“不要提交”。
+- Crossref 延迟波动大（本机 4–25s），核验结果按 DOI 在 Worker 实例内缓存 24h；超时会标记 `unavailable` 而不是误判 `not_found`。
 - 通用 Agent 单次运行最多 8 步、无持久长期记忆；后台任务受 Queue 消费限制和 Worker CPU 限制。
 - 审稿人任务 DeepSeek 调用设置 45 秒超时、不重试；超时后回退 Workers AI/规则草稿，避免 Worker 请求挂死。
 - 解析失败不影响投稿和下载，但 AI 预审、作者 AI 投稿助手与审稿人 AI 草稿不可用。

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ManuscriptStatus, Recommendation, Role } from '@vertex/shared';
 import type { Env, SessionUser } from '../../types';
 import { recordActivity } from '../activity';
+import { lookupDoi, verifyReferences } from '../crossref';
 import { chunkManuscript, loadManuscriptText, rerankChunks, selectChunks } from '../fulltext';
 import type { ModelRouter } from '../harness/model-router';
 import { expandPolicyQuery, lexicalMatch, tokenize } from '../recommendation';
@@ -256,6 +257,33 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
           score: item.score,
         })),
       };
+    },
+  });
+
+  tools['crossref_lookup_doi'] = tool({
+    description:
+      'Resolve one DOI against Crossref. Returns title, authors, journal, year and whether Crossref reports a retraction. Use it before saying a reference exists or is valid.',
+    inputSchema: z.object({
+      doi: z.string().min(4).max(300).describe('DOI such as 10.1103/PhysRevLett.116.061102'),
+    }),
+    execute: async ({ doi }) => {
+      const record = await lookupDoi(ctx.env, doi);
+      return record ? { found: true, record } : { found: false, doi };
+    },
+  });
+
+  tools['crossref_verify_references'] = tool({
+    description:
+      'Verify the reference list of the current manuscript against Crossref. Returns one status per reference: verified, matched (found by title), retracted, doi_mismatch or not_found, with DOI links and Crossref metadata.',
+    inputSchema: z.object({
+      limit: z.number().int().min(1).max(20).optional().describe('How many references to check'),
+    }),
+    execute: async ({ limit }) => {
+      const manuscript = await requireManuscript(ctx);
+      const text = await loadManuscriptText(ctx.env, manuscript.id, manuscript.tenant_id);
+      if (!text) return { available: false, reason: 'full_text_missing' };
+      const report = await verifyReferences(ctx.env, text, { limit });
+      return { available: true, report };
     },
   });
 

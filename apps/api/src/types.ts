@@ -22,6 +22,7 @@ export interface Env {
   DEEPSEEK_MODEL?: string;
   AGENT_QUEUE?: Queue;
   RAG_SCAN_LIMIT?: string;
+  CROSSREF_MAILTO?: string;
 }
 
 export type TenantRole = Exclude<Role, 'platform_admin'>;

@@ -15,6 +15,7 @@ import type {
   RagDocumentSummary,
   RagIngestResponse,
   RagSearchResponse,
+  ReferenceCheckReport,
   ReviewerOption,
   ReviewerRecommendationResponse,
   ReviewTaskResponse,
@@ -80,6 +81,11 @@ export const api = {
     q?: string;
   }) => request<{ manuscripts: ManuscriptSummary[] }>(`/api/manuscripts?${query(params)}`),
   manuscript: (id: string) => request<ManuscriptDetailResponse>(`/api/manuscripts/${id}`),
+  verifyReferences: (manuscriptId: string, limit?: number) =>
+    request<{ report: ReferenceCheckReport }>(
+      `/api/manuscripts/${manuscriptId}/references/verify`,
+      { method: 'POST', body: JSON.stringify({ limit }) },
+    ),
   createManuscript: (payload: FormData) =>
     request<{ id: string; code: string }>('/api/manuscripts', {
       method: 'POST',

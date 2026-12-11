@@ -15,6 +15,8 @@ import { mapDetail, mapSummary, SUMMARY_COLUMNS } from '../lib/manuscripts';
 import type { ManuscriptDetailRow, ManuscriptListRow } from '../lib/manuscripts';
 import { recordActivity } from '../lib/activity';
 import { extractPdfText } from '../lib/pdf';
+import { verifyReferences } from '../lib/crossref';
+import { loadManuscriptText } from '../lib/fulltext';
 import { requireTenantAccess, requireUser } from '../middleware/session';
 
 const manuscripts = new Hono<AppEnv>();
@@ -482,6 +484,40 @@ manuscripts.post('/manuscripts/:id/parse', async (c) => {
       .run();
     return c.json({ error: 'parse_failed', detail: message.slice(0, 500) }, 422);
   }
+});
+
+manuscripts.post('/manuscripts/:id/references/verify', async (c) => {
+  const user = requireUser(c);
+  const manuscriptId = c.req.param('id');
+
+  const manuscript = await c.env.DB.prepare(
+    'SELECT id, tenant_id, author_id FROM manuscripts WHERE id = ?',
+  )
+    .bind(manuscriptId)
+    .first<{ id: string; tenant_id: string; author_id: string }>();
+  if (!manuscript) return c.json({ error: 'not_found' }, 404);
+
+  const role = roleInTenant(user, manuscript.tenant_id);
+  if (!role) return c.json({ error: 'forbidden' }, 403);
+
+  const isAuthor = manuscript.author_id === user.id;
+  const isReviewer = Boolean(
+    await c.env.DB.prepare(
+      "SELECT 1 AS ok FROM reviews WHERE manuscript_id = ? AND reviewer_id = ? AND status IN ('invited', 'accepted', 'completed') LIMIT 1",
+    )
+      .bind(manuscriptId, user.id)
+      .first<{ ok: number }>(),
+  );
+  if (!isEditorRole(role) && !isAuthor && !isReviewer) {
+    return c.json({ error: 'forbidden' }, 403);
+  }
+
+  const text = await loadManuscriptText(c.env, manuscriptId, manuscript.tenant_id);
+  if (!text) return c.json({ error: 'full_text_missing' }, 409);
+
+  const body = (await c.req.json().catch(() => ({}))) as { limit?: number };
+  const report = await verifyReferences(c.env, text, { limit: body.limit });
+  return c.json({ report });
 });
 
 manuscripts.get('/manuscripts/:id/file', async (c) => {
