@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import type { RagAskResponse, RagDocumentSummary } from '@vertex/shared';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -24,6 +24,10 @@ export function Knowledge() {
   const [reloadKey, setReloadKey] = useState(0);
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [failedFiles, setFailedFiles] = useState<string[]>([]);
   const [ingesting, setIngesting] = useState(false);
   const [ingestError, setIngestError] = useState(false);
   const [ingestedChunks, setIngestedChunks] = useState<number | null>(null);
@@ -87,29 +91,71 @@ export function Knowledge() {
     void ask(question);
   };
 
+  const onFilesChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.target.files ?? []);
+    const valid = selected.filter(
+      (file) => file.name.toLowerCase().endsWith('.pdf') && file.size <= 20 * 1024 * 1024,
+    );
+    setFiles(valid);
+    setFileError(selected.length > valid.length ? t('knowledge.fileRejected') : null);
+    setIngestError(false);
+  };
+
   const onIngest = async (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim() || !text.trim()) return;
+    if (ingesting) return;
+    if (files.length === 0 && !text.trim()) {
+      setIngestError(true);
+      return;
+    }
 
     setIngesting(true);
     setIngestError(false);
     setIngestedChunks(null);
+    setFailedFiles([]);
     try {
-      const result = await api.createRagDocument({
-        tenantId,
-        journalId: journalId || null,
-        title: title.trim(),
-        text,
-        sourceType: 'text',
-      });
-      setTitle('');
-      setText('');
-      setIngestedChunks(result.chunks);
-      setReloadKey((key) => key + 1);
+      if (files.length > 0) {
+        let chunks = 0;
+        const failed: string[] = [];
+        for (let index = 0; index < files.length; index += 1) {
+          setProgress({ done: index, total: files.length });
+          try {
+            const result = await api.uploadRagDocument({
+              tenantId,
+              journalId: journalId || null,
+              title: files.length === 1 ? title.trim() || undefined : undefined,
+              file: files[index],
+            });
+            chunks += result.chunks;
+          } catch {
+            failed.push(files[index].name);
+          }
+        }
+        setProgress({ done: files.length, total: files.length });
+        setIngestedChunks(chunks);
+        setFailedFiles(failed);
+        setFiles([]);
+        setTitle('');
+        setText('');
+        setReloadKey((key) => key + 1);
+      } else {
+        const result = await api.createRagDocument({
+          tenantId,
+          journalId: journalId || null,
+          title: title.trim() || undefined,
+          text,
+          sourceType: 'text',
+        });
+        setTitle('');
+        setText('');
+        setIngestedChunks(result.chunks);
+        setReloadKey((key) => key + 1);
+      }
     } catch {
       setIngestError(true);
     } finally {
       setIngesting(false);
+      setProgress(null);
     }
   };
 
@@ -289,34 +335,76 @@ export function Knowledge() {
 
             <form className="form-grid" onSubmit={onIngest}>
               <label className="field">
+                <span>{t('knowledge.choosePdf')}</span>
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  multiple
+                  onChange={onFilesChange}
+                />
+                <small>{t('knowledge.pdfHint')}</small>
+              </label>
+
+              {files.length > 0 && (
+                <ul className="ingest-file-list">
+                  {files.map((file) => (
+                    <li key={`${file.name}-${file.size}`}>
+                      <Icon name="file" size={14} />
+                      <span className="ingest-file-name">{file.name}</span>
+                      <span className="muted">{Math.round(file.size / 1024)} KB</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {fileError && <p className="form-error">{fileError}</p>}
+
+              <label className="field">
                 <span>{t('knowledge.docTitle')}</span>
                 <input
                   type="text"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
                   maxLength={300}
-                  required
                 />
+                <small>{t('knowledge.docTitleHint')}</small>
               </label>
 
               <label className="field">
                 <span>{t('knowledge.docText')}</span>
                 <textarea
-                  rows={10}
+                  rows={8}
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                   maxLength={200000}
-                  required
                 />
+                <small>{t('knowledge.docTextHint')}</small>
               </label>
+
+              {ingesting && progress && (
+                <p className="muted">
+                  {t('knowledge.uploading', { done: progress.done, total: progress.total })}
+                </p>
+              )}
 
               {ingestError && <p className="form-error">{t('knowledge.ingestError')}</p>}
               {ingestedChunks !== null && (
                 <p className="form-success">{t('knowledge.ingestSuccess', { n: ingestedChunks })}</p>
               )}
+              {failedFiles.length > 0 && (
+                <p className="form-error">
+                  {t('knowledge.uploadFailed', {
+                    n: failedFiles.length,
+                    names: failedFiles.join(', '),
+                  })}
+                </p>
+              )}
 
               <div className="form-actions">
-                <button type="submit" className="btn btn-primary" disabled={ingesting}>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={ingesting || (files.length === 0 && !text.trim())}
+                >
                   {ingesting ? t('knowledge.ingesting') : t('knowledge.ingest')}
                 </button>
               </div>

@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
-import type { RagAskResponse, RagIngestResponse } from '@vertex/shared';
+import type { RagAskResponse, RagIngestResponse, RagUploadResponse } from '@vertex/shared';
 import type { AppEnv } from '../types';
 import { isEditorRole } from '../lib/session';
 import { createModelRouter } from '../lib/harness/model-router';
+import { extractPdfText } from '../lib/pdf';
 import { requireTenantAccess, requireUser } from '../middleware/session';
 import {
   appendRagText,
@@ -17,6 +18,22 @@ const rag = new Hono<AppEnv>();
 
 const SOURCE_TYPES = ['text', 'markdown', 'pdf', 'url'] as const;
 type SourceType = (typeof SOURCE_TYPES)[number];
+
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+function deriveTitle(source: string): string {
+  const firstLine = source
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^#+\s*/, '').trim())
+    .find((line) => line.length > 0);
+  const title = (firstLine ?? '').replace(/\s+/g, ' ').slice(0, 120).trim();
+  return title.length >= 3 ? title : 'Untitled document';
+}
+
+function sanitizeTitle(raw: string): string {
+  const title = raw.replace(/\s+/g, ' ').trim().slice(0, 300);
+  return title.length >= 3 ? title : 'Untitled document';
+}
 
 async function journalInTenant(
   db: D1Database,
@@ -51,8 +68,11 @@ rag.post('/rag/documents', async (c) => {
   const role = requireTenantAccess(c, tenantId);
   if (!isEditorRole(role)) return c.json({ error: 'forbidden' }, 403);
 
-  const title = body?.title?.trim() ?? '';
-  if (title.length < 3 || title.length > 300) return c.json({ error: 'invalid_title' }, 400);
+  const text = body?.text ?? '';
+  if (text.length > 200_000) return c.json({ error: 'text_too_long' }, 400);
+
+  const title = body?.title?.trim() ? sanitizeTitle(body.title.trim()) : deriveTitle(text);
+  if (!body?.title?.trim() && !text.trim()) return c.json({ error: 'missing_content' }, 400);
 
   const journalId = body?.journalId?.trim() || null;
   if (!(await journalInTenant(c.env.DB, tenantId, journalId))) {
@@ -61,9 +81,6 @@ rag.post('/rag/documents', async (c) => {
 
   const sourceType = (body?.sourceType ?? 'text') as SourceType;
   if (!SOURCE_TYPES.includes(sourceType)) return c.json({ error: 'invalid_source_type' }, 400);
-
-  const text = body?.text ?? '';
-  if (text.length > 200_000) return c.json({ error: 'text_too_long' }, 400);
 
   const sourceUri = body?.sourceUri?.trim() || null;
   if (sourceUri && sourceUri.length > 500) return c.json({ error: 'source_uri_too_long' }, 400);
@@ -103,6 +120,99 @@ rag.post('/rag/documents', async (c) => {
   } catch (error) {
     await deleteRagDocument(c.env.DB, tenantId, id).catch(() => undefined);
     console.error('rag document ingest failed', error);
+    return c.json({ error: 'ingest_failed' }, 500);
+  }
+});
+
+interface UploadedFile {
+  name: string;
+  size: number;
+  type: string;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+
+function isUploadedFile(value: unknown): value is UploadedFile {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as UploadedFile).name === 'string' &&
+    typeof (value as UploadedFile).size === 'number' &&
+    typeof (value as UploadedFile).arrayBuffer === 'function'
+  );
+}
+
+rag.post('/rag/documents/upload', async (c) => {
+  const user = requireUser(c);
+  const form = await c.req.formData().catch(() => null);
+  if (!form) return c.json({ error: 'invalid_form' }, 400);
+
+  const tenantId = String(form.get('tenantId') ?? '').trim();
+  if (!tenantId) return c.json({ error: 'missing_tenant' }, 400);
+
+  const role = requireTenantAccess(c, tenantId);
+  if (!isEditorRole(role)) return c.json({ error: 'forbidden' }, 403);
+
+  const journalId = String(form.get('journalId') ?? '').trim() || null;
+  if (!(await journalInTenant(c.env.DB, tenantId, journalId))) {
+    return c.json({ error: 'invalid_journal' }, 400);
+  }
+
+  const file = form.get('file');
+  if (!isUploadedFile(file)) return c.json({ error: 'missing_file' }, 400);
+  if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+    return c.json({ error: 'unsupported_file' }, 400);
+  }
+  if (file.size === 0) return c.json({ error: 'empty_file' }, 400);
+  if (file.size > MAX_UPLOAD_BYTES) return c.json({ error: 'file_too_large' }, 400);
+
+  let text = '';
+  try {
+    const extraction = await extractPdfText(await file.arrayBuffer());
+    text = extraction.text.trim();
+  } catch (error) {
+    console.error('rag pdf parse failed', error);
+    return c.json({ error: 'parse_failed' }, 422);
+  }
+  if (!text) return c.json({ error: 'no_text_layer' }, 422);
+
+  const providedTitle = String(form.get('title') ?? '').trim();
+  const title = providedTitle
+    ? sanitizeTitle(providedTitle)
+    : sanitizeTitle(file.name.replace(/\.pdf$/i, ''));
+
+  const id = await createRagDocument(c.env.DB, {
+    tenantId,
+    journalId,
+    title,
+    sourceType: 'pdf',
+    sourceUri: file.name.slice(0, 500),
+    version: null,
+    createdBy: user.id,
+  });
+
+  try {
+    const result = await appendRagText(
+      c.env.DB,
+      createModelRouter(c.env),
+      tenantId,
+      id,
+      text,
+    );
+    if (result.inserted === 0) throw new Error('no_chunks');
+    await finalizeRagDocument(c.env.DB, tenantId, id);
+
+    const response: RagUploadResponse = {
+      id,
+      title,
+      fileName: file.name,
+      status: 'ready',
+      chunks: result.inserted,
+      embedded: result.embedded,
+    };
+    return c.json(response, 201);
+  } catch (error) {
+    await deleteRagDocument(c.env.DB, tenantId, id).catch(() => undefined);
+    console.error('rag pdf ingest failed', error);
     return c.json({ error: 'ingest_failed' }, 500);
   }
 });

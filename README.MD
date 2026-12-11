@@ -166,7 +166,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 2. 编辑登录 → 打开该稿件 → 查看「审稿人推荐」→ 邀请同租户审稿人 → 状态变为「审理中」
 3. 审稿人登录 → 打开稿件 → 接受审稿 → AI 预审（总结全文 / 检查 AI 痕迹）→ 生成 AI 审稿草稿并填入表单 → 人工修改后提交 → 状态变为「审稿完成」
 4. 编辑登录 → 打开稿件 → 提交编辑决定（接收 / 小修 / 大修 / 拒稿）→ 状态推进，并写入流转记录
-5. 任意账号 → AI 助手 → 选择期刊范围 → 提问，回答附政策来源
+5. 任意账号 → AI 期刊知识问答 → 选择期刊范围 → 提问，回答附政策来源
 6. 编辑登录 → 打开稿件 → AI 编辑助手 → 总结审稿 / 起草决定信 → 填入决定面板 → 人工提交
 7. 编辑登录 → 知识库页面 → 粘贴文档入库 → 提问，回答带文档、章节和页码引用；PDF 用 `scripts/ingest_pdf.py` 批量入库
 8. 任意角色 → AI Agent 工作台 → 新建绑定稿件的会话 → 给任务（例如“审这篇稿子并提交”“总结审稿并提交决定”“推荐审稿人并邀请”）→ Agent 调工具并交付；写操作直接执行，审计写入会话和 `activities`
@@ -279,13 +279,13 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
   - 边界：租户 + 期刊过滤；任意成员可提问；只读，不修改政策或稿件。
 - **已实现：知识库 RAG**
   - 数据：`rag_documents` + `rag_chunks`，都带 `tenant_id`；chunk 保留 `section`、`page_start`、`page_end` 和 embedding JSON。
-  - 入库：`POST /api/rag/documents` 建文档；`POST /api/rag/documents/:id/chunks` 分批追加文本；`POST /api/rag/documents/:id/finalize` 完成。PDF 由 `scripts/ingest_pdf.py` 在本地解析，按页标记 `[[PAGE:n]]` 后分批上传。
+  - 入库：页面支持一次选择多个 PDF，逐文件调用 `POST /api/rag/documents/upload`（multipart，单文件 ≤20MB，Worker 内用 `unpdf` 抽取文本，标题留空时自动使用文件名）；也支持 `POST /api/rag/documents` 建文档后分批追加文本。标题和正文都可选，但至少要有 PDF 或正文。`scripts/ingest_pdf.py` 仍可用于大批量/离线入库。
   - 检索：先按租户/期刊过滤，再做关键词（中英混合分词）+ 可选 `bge-m3` embedding 余弦的混合排序；默认 top 6，低于阈值不返回。
   - 生成：`POST /api/rag/ask` 用 Llama 基于编号片段生成回答，要求 `[1][2]` 引用；没有 AI 时返回片段与来源，`mode=extractive`。
   - 边界：D1 版本每次最多扫描 4000 个 chunk，适合演示/中小知识库；大规模语料应接 Vectorize。
 - **RAG 在哪里体验**
-  - 期刊政策问答：`/assistant`（侧栏「AI 助手」），任意角色可用，回答附政策条款标题/章节。
-  - 知识库问答：`/knowledge`（侧栏「知识库」）；编辑/所有者/平台管理员额外看到「文档入库」表单和文档列表，可粘贴文本或用 `scripts/ingest_pdf.py` 批量入库。
+  - 期刊政策问答：`/assistant`（侧栏「AI 期刊知识问答」），任意角色可用，回答附政策条款标题/章节。
+  - 知识库问答：`/knowledge`（侧栏「知识库」）；编辑/所有者/平台管理员额外看到「入库文档」表单，可多选 PDF 直接上传（标题/正文可选），也可粘贴文本或用 `scripts/ingest_pdf.py` 批量入库。
   - 稿件内 RAG：作者详情页「AI 投稿助手」、审稿人「AI 审稿草稿」、编辑「AI 预审」都复用同一套检索（稿件全文 + 政策 + 知识库）。
   - Agent 工具：`/agent` 对话中的 `policy_search` 与 `knowledge_search` 会直接调用 RAG。
   - 注意：政策条款来自 seed 数据；知识库必须先入库，否则检索为空。作者/审稿人看不到入库表单是角色限制，不是功能缺失。

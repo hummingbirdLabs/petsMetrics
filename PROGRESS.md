@@ -83,6 +83,7 @@
 - 已实现 Crossref 参考文献核验：稿件详情页「参考文献核验」、`POST /api/manuscripts/:id/references/verify`、Agent 工具 `crossref_lookup_doi` / `crossref_verify_references`。
 - 已实现最小 MCP 端点 `POST /api/mcp`（Streamable HTTP JSON-RPC：`initialize` / `tools/list` / `tools/call`），暴露 Crossref 两个工具；使用登录 Cookie 鉴权并校验稿件租户/角色。
 - 本地已验证：DOI 丰富的 27 页海洋论文（`FQ-2026-019`）5/5 DOI 核验通过；29 页 arXiv 论文无 References 标题时可通过 `[1]…[n]` 编号回退抽取并标题匹配；MCP `initialize`、`tools/list`、`tools/call` 均返回正确 JSON-RPC 结果。Crossref 首次调用本机实测 4–25s，已加 24h 实例内缓存。
+- 知识库入库已支持页面多选 PDF：新增 `POST /api/rag/documents/upload`（multipart，≤20MB/文件），标题留空时用文件名、正文留空时仅入库 PDF；文本入库标题留空时用正文首行。本地实测 ICMJE（60 chunks）、两篇本刊论文、公司介绍和一段政策文本均入库成功，中文提问能命中公司介绍第 5–7 页。
 
 ## 待办
 

@@ -15,6 +15,7 @@ import type {
   RagDocumentSummary,
   RagIngestResponse,
   RagSearchResponse,
+  RagUploadResponse,
   ReferenceCheckReport,
   ReviewerOption,
   ReviewerRecommendationResponse,
@@ -135,7 +136,7 @@ export const api = {
   createRagDocument: (payload: {
     tenantId: string;
     journalId?: string | null;
-    title: string;
+    title?: string;
     text?: string;
     sourceType?: string;
     sourceUri?: string | null;
@@ -145,6 +146,22 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  uploadRagDocument: (payload: {
+    tenantId: string;
+    journalId?: string | null;
+    title?: string;
+    file: File;
+  }) => {
+    const form = new FormData();
+    form.append('tenantId', payload.tenantId);
+    if (payload.journalId) form.append('journalId', payload.journalId);
+    if (payload.title) form.append('title', payload.title);
+    form.append('file', payload.file, payload.file.name);
+    return request<RagUploadResponse>('/api/rag/documents/upload', {
+      method: 'POST',
+      body: form,
+    });
+  },
   appendRagText: (
     documentId: string,
     payload: { tenantId: string; text: string },

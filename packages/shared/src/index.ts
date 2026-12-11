@@ -245,6 +245,11 @@ export interface RagIngestResponse {
   embedded: boolean;
 }
 
+export interface RagUploadResponse extends RagIngestResponse {
+  title: string;
+  fileName: string;
+}
+
 export interface RagSearchResponse {
   retrieval: 'hybrid' | 'lexical' | 'semantic';
   results: RagCitation[];
