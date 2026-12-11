@@ -221,7 +221,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
    - 不启用也能运行：推荐显示「关键词匹配」，问答显示检索条款/片段与来源，作者问稿显示「检索片段」，审稿人任务显示「规则草稿」，编辑 Agent 显示「规则分析」。
    - 如需关闭生产 AI，删除 `[env.production.ai]` 后重新部署。
    - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL`、`DEEPSEEK_MODEL` 覆盖；默认值在 `apps/api/wrangler.toml` 的 `[env.production.vars]`。
-   - 知识库 PDF 入库脚本在本地或 CI 运行；线上投稿把 PDF 原文件存入 R2，详情页调用 `POST /api/manuscripts/:id/parse` 由 Worker 内的 `unpdf` 异步解析，抽取文本写回 R2，解析失败可重试，审稿人始终能下载原 PDF。
+   - 知识库 PDF 入库脚本在本地或 CI 运行；线上投稿把 PDF 原文件存入 R2，详情页调用 `POST /api/manuscripts/:id/parse` 由 Worker 内的 `unpdf` 异步解析，抽取文本写回 R2，解析失败可重试，审稿人始终能下载原 PDF。Worker 内解析关闭了字体渲染与图片解码，并按 4 页一批抽取（文本带 `[[PAGE:n]]` 页码标记），以降低内存占用。
 
 7. **推送前端**
    ```bash
@@ -342,7 +342,7 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
 - **AI Agent 后台任务一直运行中**：确认 `petsmetrics-agent-tasks` 队列已创建、`AGENT_QUEUE` 生产绑定已部署；本地 `wrangler dev` 会模拟 Queue。
 - **Agent 直接提交了审稿/决定/邀请**：这是当前产品设计，写工具不弹确认；权限和审计在服务端。若只想拿草稿，明确告诉 Agent“不要提交，只给草稿”。
 - **AI 预审显示“启发式分析”或没有信号**：本地没有绑定 `AI`，系统只做重复句、模板词、句长等启发式统计；没有信号不代表稿件一定不是 AI 写作。绑定 `AI` 后会增加 LLM 全文摘要和结构化信号。
-- **作者上传 PDF 失败**：只支持 PDF；上传成功即投稿成功，后台解析失败不影响审稿，可在稿件详情页重试。稿件 PDF 不做应用层字符数限制；超大 PDF 受 Cloudflare 请求体/Worker 内存约束。原始 PDF 存 R2，解析文本在解析成功后写入 R2。
+- **作者上传 PDF 失败**：只支持 PDF；上传成功即投稿成功，后台解析失败不影响审稿，可在稿件详情页重试。稿件 PDF 不做应用层字符数限制；超大 PDF 受 Cloudflare 请求体/Worker 内存约束。原始 PDF 存 R2，解析文本在解析成功后写入 R2。Worker 解析已按 4 页批处理并禁用字体渲染/图片解码；若仍卡在 `parsing`，超过 2 分钟可在详情页重试。
 - **审稿人看不到 AI 预审**：只有编辑或被分配的审稿人可以使用；作者不能调用 AI 预审，但作者在自己的稿件详情页有独立的「AI 投稿助手」；稿件还必须已有全文。
 - **作者 AI 投稿助手显示「检索片段」**：本地没有 Workers AI 绑定，或生成失败；系统会返回最相关的稿件片段、政策条款与匿名审稿意见，不会伪造生成回答。
 - **作者 AI 投稿助手提示解析中**：PDF 全文还没 `ready`；等解析完成或由作者/编辑在详情页重试后再提问。

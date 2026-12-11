@@ -19,6 +19,7 @@
 
 - 作者上传 PDF 即投稿成功：`POST /api/manuscripts` 只把原文件写入 R2 并创建稿件，返回 201，不再依赖浏览器解析。
 - 解析异步：详情页发现 `pending` 时自动调用 `POST /api/manuscripts/:id/parse`；Worker 内用 `unpdf` 从 R2 读取 PDF、抽取文本，成功后写回 R2 的 `extracted.txt`。
+- 解析内存优化：pdf.js 关闭系统字体、字体渲染和图片解码，按 4 页一批抽取，并在文本中写入 `[[PAGE:n]]`；生产实测 29 页（145,629 字符）和 185 页（148,776 字符）PDF 均解析成功。
 - 状态机：`pending → parsing → ready / failed`；失败可在详情页重试；`parsing` 超过 2 分钟视为过期可接管，避免 Worker 被 CPU/内存杀掉后永久卡死。
 - 审稿人 / 编辑 / 作者始终可通过 `GET /api/manuscripts/:id/file` 下载原 PDF，与解析状态无关。
 - AI 预审只在 `ready` 后可用；解析失败时预审返回全文不可用。
@@ -70,7 +71,8 @@
 - 远程 D1 已增加 `parse_status`、`parse_error`、`parsed_at`、`parse_started_at`、`parser` 字段。
 - 远程 D1 已应用 `0009_agent_tasks.sql` 与 `0010_agent_sessions.sql`（增量，未 reset）。
 - 已创建 Cloudflare Queue `petsmetrics-agent-tasks`；Worker 已部署 producer 与 consumer。
-- 通用 Agent 已部署到 `petsmetrics-api`，最新版本 `326bf8f8-c21e-4cfb-877a-c232c9f91f97`，绑定 `AGENT_QUEUE`、`DB`、`MANUSCRIPTS`、`AI`、DeepSeek vars。
+- 通用 Agent 已部署到 `petsmetrics-api`，最新版本 `f0d67439-46ba-444c-8737-a705ad256141`，绑定 `AGENT_QUEUE`、`DB`、`MANUSCRIPTS`、`AI`、DeepSeek vars。
+- PDF 解析已修复：原实现一次性加载整份 PDF 并合并所有页文本，生产 Worker 被内存/CPU 杀掉，导致记录卡在 `parsing`。改为关闭字体渲染/图片解码、按 4 页批处理；生产已用 29 页和 185 页 PDF 验证成功。
 - 线上已验证通用 Agent 流式会话：`reviewer3@vertex.demo` 对 `ms_002` 的只读任务，真实 DeepSeek 调用 6 个工具（`manuscript_read`、`manuscript_fulltext_search`），输出 4162 字符，工具轨迹持久化。
 - 线上已验证后台 Queue 任务：`author@vertex.demo` 对 `ms_004` 提交 `background=true`，返回 202，会话从 `running` 变为 `active`，写入 2 条消息。
 - 首次线上流式测试因工具名含点号被 DeepSeek 拒绝（`^[a-zA-Z0-9_-]+$`），已将工具名改为下划线格式并重新部署。
@@ -81,7 +83,7 @@
 
 ## 待办
 
-1. **提交并推送**：通用 Agent 工作台、Queue、`0010_agent_sessions.sql`、模型切换等改动尚未 commit / push（由用户自己完成）。API 已部署，但生产前端还没有 `/agent` 页面，推送后 Pages 重建才可见。
+1. **提交并推送**：通用 Agent 工作台、Queue、`0010_agent_sessions.sql`、PDF 解析内存优化、模型切换等改动尚未 commit / push（由用户自己完成）。API 已部署，但生产前端还没有 `/agent` 页面，推送后 Pages 重建才可见。
 2. **推送后验证**：`/agent` → 新建绑定 `ms_002` 的会话 → 让 AI 只读总结 / 直接审稿并提交 → 检查会话、工具轨迹和审稿状态；再测试后台运行。
 3. **业务回归**：在 `https://petsmetrics.com` 重新登录 → 新建投稿上传 PDF → 详情页 `pending → ready` → 下载原 PDF → 上传损坏 PDF 验证失败与重试；作者 `FQ-2026-011` 验证「AI 投稿助手」。
 4. 生产级增强（未做）：Queue 死信/重试策略、独立解析服务/Container + OCR、跨会话长期记忆、MCP。
@@ -98,7 +100,7 @@ curl https://api.petsmetrics.com/api/health
 
 ## 已知限制
 
-- 解析在 Worker 请求内同步完成，受 Cloudflare CPU / 内存限制；超大 PDF 或扫描件可能失败（扫描件无文本层会明确报错）。
+- 解析在 Worker 请求内同步完成，受 Cloudflare CPU / 内存限制；已通过关闭字体渲染/图片解码 + 4 页批处理显著降低内存，但超大 PDF 或扫描件仍可能失败（扫描件无文本层会明确报错）。
 - 本地 `wrangler dev` 不加载 `[env.production]`，因此本地作者问稿与预审都走抽取式/启发式回退；审稿人任务与通用 Agent 需在 `.dev.vars` 配 `DEEPSEEK_API_KEY` 才会走 DeepSeek。
 - 通用 Agent 的写工具会直接执行；如果用户只想拿草稿，必须在指令里明确说“不要提交”。
 - 通用 Agent 单次运行最多 8 步、无持久长期记忆；后台任务受 Queue 消费限制和 Worker CPU 限制。
