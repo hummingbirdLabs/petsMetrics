@@ -1,4 +1,6 @@
 -- Reset local demo data (safe to re-run)
+DROP TABLE IF EXISTS agent_messages;
+DROP TABLE IF EXISTS agent_sessions;
 DROP TABLE IF EXISTS agent_tasks;
 DROP TABLE IF EXISTS precheck_runs;
 DROP TABLE IF EXISTS manuscript_files;

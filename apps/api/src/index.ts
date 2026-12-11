@@ -11,10 +11,12 @@ import rag from './routes/rag';
 import precheck from './routes/precheck';
 import authorAsk from './routes/author-ask';
 import reviewTask from './routes/review-task';
+import agentHarness from './routes/agent-harness';
 import agent from './routes/agent';
 import dashboard from './routes/dashboard';
 import { sessionMiddleware } from './middleware/session';
-import type { AppEnv } from './types';
+import type { AppEnv, Env } from './types';
+import { handleAgentQueue } from './lib/agent/queue';
 
 const app = new Hono<AppEnv>();
 
@@ -59,6 +61,7 @@ app.route('/api', rag);
 app.route('/api', precheck);
 app.route('/api', authorAsk);
 app.route('/api', reviewTask);
+app.route('/api', agentHarness);
 app.route('/api', agent);
 app.route('/api', dashboard);
 
@@ -77,4 +80,7 @@ app.all('*', (c) => {
   return c.env.ASSETS.fetch(c.req.raw);
 });
 
-export default app;
+export default {
+  fetch: (request: Request, env: Env, ctx: ExecutionContext) => app.fetch(request, env, ctx),
+  queue: handleAgentQueue,
+};

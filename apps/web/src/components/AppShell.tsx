@@ -17,6 +17,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.dashboard', to: '/', icon: 'grid', end: true },
   { labelKey: 'nav.manuscripts', to: '/manuscripts', icon: 'file' },
+  { labelKey: 'nav.agent', to: '/agent', icon: 'sparkles' },
   { labelKey: 'nav.assistant', to: '/assistant', icon: 'sparkles' },
   { labelKey: 'nav.knowledge', to: '/knowledge', icon: 'book' },
   { labelKey: 'nav.reviews', to: '/reviews', icon: 'users', soon: true },
@@ -41,8 +42,10 @@ export function AppShell() {
 
   const pageTitle = location.pathname.startsWith('/manuscripts')
     ? t('nav.manuscripts')
-    : location.pathname.startsWith('/assistant')
-      ? t('nav.assistant')
+    : location.pathname.startsWith('/agent')
+      ? t('nav.agent')
+      : location.pathname.startsWith('/assistant')
+        ? t('nav.assistant')
       : location.pathname.startsWith('/knowledge')
         ? t('nav.knowledge')
         : t('nav.dashboard');

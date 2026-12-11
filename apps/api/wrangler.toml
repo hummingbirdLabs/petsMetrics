@@ -24,6 +24,16 @@ database_id = "54be99f4-7ef2-4f6b-9c9d-5fe890701462"
 binding = "MANUSCRIPTS"
 bucket_name = "vertex-manuscripts"
 
+[[queues.producers]]
+binding = "AGENT_QUEUE"
+queue = "petsmetrics-agent-tasks"
+
+[[queues.consumers]]
+queue = "petsmetrics-agent-tasks"
+max_batch_size = 1
+max_batch_timeout = 5
+max_retries = 1
+
 # Workers AI is enabled only for the production environment so that local
 # `wrangler dev` stays offline-friendly (AI bindings need a remote session).
 # `pnpm deploy:api` deploys with `--env production`.
@@ -53,6 +63,16 @@ database_id = "54be99f4-7ef2-4f6b-9c9d-5fe890701462"
 [[env.production.r2_buckets]]
 binding = "MANUSCRIPTS"
 bucket_name = "vertex-manuscripts"
+
+[[env.production.queues.producers]]
+binding = "AGENT_QUEUE"
+queue = "petsmetrics-agent-tasks"
+
+[[env.production.queues.consumers]]
+queue = "petsmetrics-agent-tasks"
+max_batch_size = 1
+max_batch_timeout = 5
+max_retries = 1
 
 [env.production.ai]
 binding = "AI"

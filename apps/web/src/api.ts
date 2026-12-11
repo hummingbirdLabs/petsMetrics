@@ -1,4 +1,7 @@
 import type {
+  AgentSessionDetail,
+  AgentSessionListResponse,
+  AgentTurnResponse,
   AgentRunSummary,
   AuthorAskResponse,
   Bootstrap,
@@ -188,6 +191,37 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  agentSessions: (params: { tenantId: string; manuscriptId?: string }) =>
+    request<AgentSessionListResponse>(`/api/agent/sessions?${query(params)}`),
+  createAgentSession: (payload: {
+    tenantId: string;
+    manuscriptId?: string | null;
+    title?: string;
+  }) =>
+    request<{ session: AgentSessionDetail }>('/api/agent/sessions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  agentSession: (sessionId: string) =>
+    request<{ session: AgentSessionDetail }>(`/api/agent/sessions/${sessionId}`),
+  agentMessage: (sessionId: string, content: string, background = false) =>
+    request<AgentTurnResponse>(`/api/agent/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content, background }),
+    }),
+  agentMessageStream: async (sessionId: string, content: string) => {
+    const res = await fetch(apiUrl(`/api/agent/sessions/${sessionId}/messages/stream`), {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content }),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new ApiError(body.error ?? `HTTP ${res.status}`, res.status);
+    }
+    return res;
+  },
   askManuscript: (
     manuscriptId: string,
     question: string,

@@ -354,6 +354,58 @@ export interface ReviewTaskResponse extends ReviewTaskDeliverable {
   toolTrace: AgentToolTrace[];
 }
 
+export type AgentSessionStatus = 'active' | 'running' | 'failed';
+
+export interface AgentToolCallRecord {
+  tool: string;
+  input: unknown;
+  ok: boolean;
+  output?: unknown;
+  error?: string;
+}
+
+export interface AgentMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  toolCalls: AgentToolCallRecord[];
+  model: string | null;
+  provider: string | null;
+  createdAt: string;
+}
+
+export interface AgentSessionSummary {
+  id: string;
+  tenantId: string;
+  manuscriptId: string | null;
+  manuscriptCode: string | null;
+  manuscriptTitle: string | null;
+  title: string;
+  status: AgentSessionStatus;
+  actorRole: string;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentSessionDetail extends AgentSessionSummary {
+  messages: AgentMessage[];
+}
+
+export interface AgentSessionListResponse {
+  sessions: AgentSessionSummary[];
+}
+
+export interface AgentTurnResponse {
+  sessionId: string;
+  messageId: string;
+  content: string;
+  toolCalls: AgentToolCallRecord[];
+  model: string | null;
+  provider: string | null;
+  queued?: boolean;
+}
+
 export interface ReviewerLoad {
   id: string;
   name: string;

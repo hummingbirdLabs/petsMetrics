@@ -7,9 +7,9 @@
 - 单仓库 pnpm workspace，仓库路径：`D:\prj2\GitHub\petsMetrics`。
 - 前端：React SPA → Cloudflare Pages 项目 `petsmetrics`，正式域名 `https://petsmetrics.com`。
 - 后端：Hono → 独立 Cloudflare Worker `petsmetrics-api`，域名 `https://api.petsmetrics.com`（自定义域已生效）。
-- 数据：D1 `vertex-db`（远程已应用 `0008_parse_status.sql` 与 `0009_agent_tasks.sql`）；R2 `vertex-manuscripts` 存 PDF 原件与解析文本。
-- AI：`apps/api/wrangler.toml` 的 `[env.production]` 已声明 `AI` 绑定与 D1/R2 副本；`pnpm deploy:api` 以 `--env production` 部署，本地 `wrangler dev` 不加载该环境，保持 AI 回退与离线可用。Workers AI chat 使用 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；`@cf/meta/llama-3.1-8b-instruct` 已从模型目录移除。
-- 审稿人 AI 审稿任务使用 Vercel AI SDK + DeepSeek `deepseek-chat`（`DEEPSEEK_API_KEY`），失败回退 Workers AI 单次生成，再回退规则草稿；任务审计写入 `agent_tasks`。
+- 数据：D1 `vertex-db`（远程已应用 `0008_parse_status.sql` 与 `0009_agent_tasks.sql`；`0010_agent_sessions.sql` 尚未应用到远程）；R2 `vertex-manuscripts` 存 PDF 原件与解析文本。
+- AI：`apps/api/wrangler.toml` 的 `[env.production]` 已声明 `AI` 绑定、D1/R2 副本和 `AGENT_QUEUE` 队列；`pnpm deploy:api` 以 `--env production` 部署，本地 `wrangler dev` 不加载该环境，保持 AI 回退与离线可用。Workers AI chat 使用 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；`@cf/meta/llama-3.1-8b-instruct` 已从模型目录移除。
+- 审稿人 AI 审稿任务与通用 AI Agent 工作台使用 Vercel AI SDK + DeepSeek `deepseek-chat`；通用 Agent 使用 `ToolLoopAgent`、`agent_sessions`/`agent_messages`、SSE 流式和 Cloudflare Queue 后台任务。
 - 跨域：Worker 对 `petsmetrics.com`、`www.petsmetrics.com`、`*.petsmetrics.pages.dev`、本地 `5173` 开放带 credentials 的 CORS；Cookie 仍为 `HttpOnly + SameSite=Lax`（同站点跨子域）。
 - 前端生产 API 地址写在 `apps/web/.env.production`；本地开发由 Vite 代理 `/api` → `127.0.0.1:8787`。
 
@@ -43,6 +43,19 @@
 - 审计：写入 `agent_tasks`（角色、任务类型、provider/model、交付物、工具轨迹、token、延迟）。
 - 本地已验证：已接受审稿人 200（DeepSeek mock 走通 generated，无 key 时 rule）、未接受 409、已提交 409、编辑/作者 403；浏览器验证生成 → 填入表单。
 
+### 通用 AI Agent 工作台
+
+- 入口：`/agent`；稿件详情页「用 AI Agent 处理」可自动创建绑定该稿件的会话。
+- 会话：`agent_sessions` + `agent_messages`；持久化用户/助手消息、工具调用、工具结果、provider/model。
+- 工具目录按角色构建：
+  - 作者：稿件元数据、全文检索、政策、知识库、匿名审稿意见、决定信。
+  - 审稿人：被分配稿件、全文、政策、知识库、自己的审稿记录；`review_accept`、`review_submit`。
+  - 编辑：全部读 + `reviewers_recommend`、`review_invite`、`decision_submit`。
+- 执行：Vercel AI SDK `ToolLoopAgent`，最多 8 步，DeepSeek `deepseek-chat`；SSE 输出 `text` / `tool-call` / `tool-result` / `done` / `error`。
+- 写操作：直接执行，无二次确认；服务端重新校验角色/租户/稿件归属，写 `activities` 和会话消息审计。
+- 后台任务：`background=true` 写入 `AGENT_QUEUE`，Queue 消费者执行 `runAgent` 并回写会话；本地 `wrangler dev` 可模拟。
+- 本地已验证：创建会话、SSE 工具调用、`manuscript_fulltext_search` 结果持久化、`review_submit` 直接把 `rev_003` 改为 completed、后台任务返回 2 条消息；浏览器验证 `/agent` 创建会话 + 流式回复 + 工具芯片。
+
 ### 前后端拆分
 
 - Pages 的 `functions/api/[[path]].ts` 已删除；`functions/[[path]].ts` 仅负责 SPA 深链回退。
@@ -55,7 +68,12 @@
 - Worker `petsmetrics-api` 已部署，`https://api.petsmetrics.com/api/health` 返回 200。
 - Worker 的 `JWT_SECRET` 已通过 `wrangler secret put` 设置（随机值，不在仓库中）。
 - 远程 D1 已增加 `parse_status`、`parse_error`、`parsed_at`、`parse_started_at`、`parser` 字段。
-- 远程 D1 已应用 `0009_agent_tasks.sql`（只建表，未 reset）。
+- 远程 D1 已应用 `0009_agent_tasks.sql` 与 `0010_agent_sessions.sql`（增量，未 reset）。
+- 已创建 Cloudflare Queue `petsmetrics-agent-tasks`；Worker 已部署 producer 与 consumer。
+- 通用 Agent 已部署到 `petsmetrics-api`，最新版本 `326bf8f8-c21e-4cfb-877a-c232c9f91f97`，绑定 `AGENT_QUEUE`、`DB`、`MANUSCRIPTS`、`AI`、DeepSeek vars。
+- 线上已验证通用 Agent 流式会话：`reviewer3@vertex.demo` 对 `ms_002` 的只读任务，真实 DeepSeek 调用 6 个工具（`manuscript_read`、`manuscript_fulltext_search`），输出 4162 字符，工具轨迹持久化。
+- 线上已验证后台 Queue 任务：`author@vertex.demo` 对 `ms_004` 提交 `background=true`，返回 202，会话从 `running` 变为 `active`，写入 2 条消息。
+- 首次线上流式测试因工具名含点号被 DeepSeek 拒绝（`^[a-zA-Z0-9_-]+$`），已将工具名改为下划线格式并重新部署。
 - Worker 已重新部署（`pnpm deploy:api`，`--env production`），带 `AI` 绑定与 `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL`；`DEEPSEEK_API_KEY` 已在 Cloudflare Production 以 Secret 形式设置。
 - 线上已验证审稿人任务：`reviewer3@vertex.demo` 对 `ms_002` 调用 `review-task`，`provider=deepseek`、`model=deepseek-chat`、`recommendation=major_revision`、5 条原文证据、4 条政策、latency 12.8s、1223 input / 2138 output tokens；审计写入 `agent_tasks`。
 - Workers AI chat 模型已从已下线的 `@cf/meta/llama-3.1-8b-instruct` 切换为 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，兜底 `@cf/meta/llama-4-scout-17b-16e-instruct`；线上已验证作者问稿生成中文回答、政策问答 `mode=generated`/`retrieval=semantic`、预审 `mode=generated`。
@@ -63,10 +81,10 @@
 
 ## 待办
 
-1. **提交并推送**：最新修复尚未 commit / push（由用户自己完成）：Workers AI 模型切换、作者问稿语言约束、预审 JSON/纯文本回退。API 已用最新代码部署，但仓库需要同步；推送后 Pages 会自动重建前端。
-2. **推送后验证**：在 `https://petsmetrics.com` 重新登录 → 新建投稿上传 PDF → 详情页 `pending → ready` → 下载原 PDF → 上传损坏 PDF 验证失败与重试；再以作者身份打开种子稿件 `FQ-2026-011`（`ms_004`）验证「AI 投稿助手」生成中文回答与来源。
-3. **验证审稿人页面**：用 `reviewer3@vertex.demo`（`ms_002` 已接受）打开稿件 → 生成 AI 审稿草稿 → 填入表单；确认生产 UI 正常。
-4. 生产级增强（未做）：Queue + 独立解析服务/Container + OCR；解析进度、死信重试。
+1. **提交并推送**：通用 Agent 工作台、Queue、`0010_agent_sessions.sql`、模型切换等改动尚未 commit / push（由用户自己完成）。API 已部署，但生产前端还没有 `/agent` 页面，推送后 Pages 重建才可见。
+2. **推送后验证**：`/agent` → 新建绑定 `ms_002` 的会话 → 让 AI 只读总结 / 直接审稿并提交 → 检查会话、工具轨迹和审稿状态；再测试后台运行。
+3. **业务回归**：在 `https://petsmetrics.com` 重新登录 → 新建投稿上传 PDF → 详情页 `pending → ready` → 下载原 PDF → 上传损坏 PDF 验证失败与重试；作者 `FQ-2026-011` 验证「AI 投稿助手」。
+4. 生产级增强（未做）：Queue 死信/重试策略、独立解析服务/Container + OCR、跨会话长期记忆、MCP。
 5. Pages 项目里旧的 D1 / R2 / AI 绑定已不再使用，可择机清理。
 
 ## 验证命令
@@ -81,7 +99,9 @@ curl https://api.petsmetrics.com/api/health
 ## 已知限制
 
 - 解析在 Worker 请求内同步完成，受 Cloudflare CPU / 内存限制；超大 PDF 或扫描件可能失败（扫描件无文本层会明确报错）。
-- 本地 `wrangler dev` 不加载 `[env.production]`，因此本地作者问稿与预审都走抽取式/启发式回退；审稿人任务需在 `.dev.vars` 配 `DEEPSEEK_API_KEY` 才会走 DeepSeek。
+- 本地 `wrangler dev` 不加载 `[env.production]`，因此本地作者问稿与预审都走抽取式/启发式回退；审稿人任务与通用 Agent 需在 `.dev.vars` 配 `DEEPSEEK_API_KEY` 才会走 DeepSeek。
+- 通用 Agent 的写工具会直接执行；如果用户只想拿草稿，必须在指令里明确说“不要提交”。
+- 通用 Agent 单次运行最多 8 步、无持久长期记忆；后台任务受 Queue 消费限制和 Worker CPU 限制。
 - 审稿人任务 DeepSeek 调用设置 45 秒超时、不重试；超时后回退 Workers AI/规则草稿，避免 Worker 请求挂死。
 - 解析失败不影响投稿和下载，但 AI 预审、作者 AI 投稿助手与审稿人 AI 草稿不可用。
 - `https://petsmetrics.pages.dev` 预览域与 API 不同站点，`SameSite=Lax` Cookie 不会发送；登录请用正式域名 `petsmetrics.com`。

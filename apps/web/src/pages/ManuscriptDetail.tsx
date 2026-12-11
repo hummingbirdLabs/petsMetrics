@@ -158,6 +158,10 @@ export function ManuscriptDetail() {
               {t('md.downloadPdf')}
             </a>
           )}
+          <Link className="btn btn-outline btn-sm" to={`/agent?manuscriptId=${manuscript.id}`}>
+            <Icon name="sparkles" size={15} />
+            {t('md.openAgent')}
+          </Link>
         </div>
       </header>
 

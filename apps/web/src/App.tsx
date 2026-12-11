@@ -7,6 +7,7 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Manuscripts } from './pages/Manuscripts';
 import { ManuscriptDetail } from './pages/ManuscriptDetail';
+import { AgentWorkspace } from './pages/AgentWorkspace';
 import { NewSubmission } from './pages/NewSubmission';
 import { PolicyAssistant } from './pages/PolicyAssistant';
 import { Knowledge } from './pages/Knowledge';
@@ -63,6 +64,7 @@ export default function App() {
               <Route path="manuscripts" element={<Manuscripts />} />
               <Route path="manuscripts/new" element={<NewSubmission />} />
               <Route path="manuscripts/:id" element={<ManuscriptDetail />} />
+              <Route path="agent" element={<AgentWorkspace />} />
               <Route path="assistant" element={<PolicyAssistant />} />
               <Route path="knowledge" element={<Knowledge />} />
               <Route path="*" element={<NotFound />} />
