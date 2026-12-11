@@ -303,6 +303,57 @@ export interface PrecheckResponse {
   disclaimer: string;
 }
 
+export type AuthorAskSourceKind = 'manuscript' | 'policy' | 'review' | 'decision';
+
+export interface AuthorAskSource {
+  id: string;
+  kind: AuthorAskSourceKind;
+  title: string;
+  section: string | null;
+  page: number | null;
+  excerpt: string;
+  score: number;
+}
+
+export interface AuthorAskResponse {
+  mode: 'generated' | 'extractive';
+  retrieval: 'semantic' | 'lexical';
+  answer: string | null;
+  sources: AuthorAskSource[];
+  model: string | null;
+  disclaimer: string;
+}
+
+export interface ReviewEvidence {
+  quote: string;
+  section: string | null;
+  page: number | null;
+  note: string;
+}
+
+export interface ReviewTaskDeliverable {
+  recommendation: Recommendation | null;
+  confidence: 'low' | 'medium' | 'high';
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  questions: string[];
+  comments: string;
+  confidentialNote: string | null;
+  evidence: ReviewEvidence[];
+  citations: PolicyCitation[];
+  disclaimer: string;
+}
+
+export interface ReviewTaskResponse extends ReviewTaskDeliverable {
+  taskId?: string;
+  mode: 'generated' | 'rule';
+  provider: 'deepseek' | 'workers-ai' | 'rule';
+  model: string | null;
+  retrieval: 'semantic' | 'lexical';
+  toolTrace: AgentToolTrace[];
+}
+
 export interface ReviewerLoad {
   id: string;
   name: string;

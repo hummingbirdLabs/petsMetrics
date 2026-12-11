@@ -2,7 +2,7 @@
 
 一个部署在 Cloudflare Pages 上的学术出版 SaaS 演示系统。覆盖「期刊站点 → 作者投稿 → 编辑初审 → 同行评审 → 编辑决定 → 出版发布」的主链路，并演示多租户隔离、角色权限与中英双语界面。
 
-当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传 PDF 即投稿（后台异步解析、失败可重试）、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
+当前版本已完成 **P0 + P1-lite + P3-lite**：多租户工作台、完整评审写流程、作者上传 PDF 即投稿（后台异步解析、失败可重试）、作者 AI 投稿助手（基于本人稿件全文、期刊政策与匿名审稿意见的问答）、审稿人 AI 预审（全文摘要 + AI 写作痕迹提示）、审稿人推荐、带引用的期刊政策问答、知识库 RAG（文档入库 + 混合检索 + 引用），以及基于工具注册/模型路由的只读编辑 Agent Harness（分析稿件、审稿意见与政策，生成决定信草稿，人工确认后提交）。可自主执行写操作的 Agent 尚未接入，路线图见文末。
 
 本仓库原为 City Nature Handbook（petsMetrics），现已整体替换为 Future Vertex；Git 历史与 Cloudflare Pages 项目保留。
 
@@ -23,7 +23,7 @@
 
 - 已完成 P0：登录、租户切换、稿件列表/详情、编辑工作台、中英双语。
 - 已完成 P1-lite：作者投稿（PDF 必填 + R2 + 异步解析 + 元数据）、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与活动审计。
-- 已完成 P3-lite：作者上传 PDF 即投稿成功、后台异步解析与失败重试、审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
+- 已完成 P3-lite：作者上传 PDF 即投稿成功、后台异步解析与失败重试、作者 AI 投稿助手（基于本人稿件全文 + 期刊政策 + 匿名审稿意见的问答；无 AI 时返回相关片段）、审稿人 AI 预审（全文摘要 + AI 写作痕迹启发式；有 AI 时 LLM 分析）、审稿人 AI 审稿任务（DeepSeek + Vercel AI SDK Harness，产出结构化审稿草稿并填入审稿表单）、审稿人推荐（审稿人画像 + 语义匹配 / 关键词回退 + 利益冲突与已邀请过滤）、期刊政策问答（语义检索 + LLM 生成 + 引用；无 AI 时展示检索条款）、知识库 RAG（PDF/文本入库、切块、混合检索、引用；无 AI 时关键词回退）、只读编辑 Agent Harness（工具注册 + 模型路由 + 固定工作流/有界只读执行 + 审计落库 + 决定信草稿 + 人工填入决定面板）。
 - 尚未实现：PDF 校样/批注、邮件通知与催审、修回重投、JATS/DOI、可自主执行写操作的 Agent、Vectorize 向量库、扫描件 OCR、专业查重/AI 检测服务。
 - 非目标：复刻 ScholarOne 全部功能、真实支付/Crossref、微服务/K8s、多区域容灾、无审批的自主 Agent。
 
@@ -32,7 +32,7 @@
 如果你是被要求“审阅这个工程目前的能力”，按下面的顺序读，不要先改代码：
 
 1. 读本节 →「项目意图」→「给后续 AI 协作者」→「路线图」，建立目标与边界。
-2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` + `0006_manuscript_file.sql` + `0007_manuscript_files.sql` + `0008_parse_status.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
+2. 以**代码为事实、README 为声明**。重点核对：`apps/api/src/routes/` 的实际接口、`migrations/0001_schema.sql` + `0003_rag.sql` + `0004_precheck.sql` + `0006_manuscript_file.sql` + `0007_manuscript_files.sql` + `0008_parse_status.sql` + `0009_agent_tasks.sql` 的表结构、`packages/shared/src/index.ts` 的响应类型、`apps/web/src/pages/` 的实际页面。
 3. 核对 AI 能力时，必须区分「语义/LLM 路径」与「无绑定回退」（关键词匹配、条款提取、规则 Agent）。本地默认没有 Workers AI binding，`mode` / `method` / `retrieval` 字段会暴露真实路径。
 4. 核对多租户与权限时，检查每条 SQL 是否带 `tenant_id`、每个写接口是否服务端校验 membership 与角色。
 5. 用 `pnpm typecheck && pnpm build` 验证可构建；需要看页面时用 `pnpm dev`（先 `pnpm db:init`）。
@@ -45,18 +45,18 @@
 | P0 基础平台 | 已完成 | 登录、JWT Cookie、租户切换、稿件列表/详情、编辑工作台、中英双语 |
 | P1-lite 评审写流程 | 已完成 | 作者投稿、邀请审稿人、接受/拒绝/提交意见、编辑决定、状态流转、活动审计 |
 | P2 出版生产 | 未开始 | JATS/DOI、卷期编排、期刊站点配置 |
-| P3-lite AI | 已完成 | PDF 存 R2 + 解析、审稿人 AI 预审、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
+| P3-lite AI | 已完成 | PDF 存 R2 + 解析、作者 AI 投稿助手、审稿人 AI 预审、审稿人 AI 审稿任务（AI SDK Harness）、审稿人推荐、政策问答 RAG、知识库 RAG、只读编辑 Agent Harness |
 | P4 演示打磨 | 未开始 | 更多种子数据、性能与可访问性 |
 
-已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库和预审的 LLM 分析需要在绑定 `AI` 后才会执行；本地验证覆盖的是关键词/抽取式/规则/启发式回退。知识库 PDF 批量入库依赖本地 Python + PyMuPDF，`/api/rag` 入库接口只接收文本；投稿页的 PDF 先保存到 R2，再由后台 `unpdf` 解析，解析失败不阻止投稿。原始 PDF 存在 R2，解析文本在解析成功后写入 R2 的 text object，D1 只存文件元数据、解析状态和 text key。部署侧仍需创建 D1、R2、绑定 `DB`/`MANUSCRIPTS`、设置 `JWT_SECRET`、绑定 `AI` 并推送 `main`，详见「部署到 Cloudflare Pages」。
+已知的“代码就绪但本地未实测”：Workers AI 语义匹配、Llama 生成、embedding 入库、作者问答和预审的 LLM 分析需要在绑定 `AI` 后才会执行。审稿人 AI 审稿任务优先走 DeepSeek（`DEEPSEEK_API_KEY`），失败后回退 Workers AI，最后回退规则草稿；本地没有 DeepSeek key 和 AI 绑定时只能验证规则草稿。生产环境在 `apps/api/wrangler.toml` 的 `[env.production]` 中声明了 `AI` 绑定（`pnpm deploy:api` 会带上）；本地 `wrangler dev` 不加载该环境。知识库 PDF 批量入库依赖本地 Python + PyMuPDF，`/api/rag` 入库接口只接收文本；投稿页的 PDF 先保存到 R2，再由后台 `unpdf` 解析，解析失败不阻止投稿。原始 PDF 存在 R2，解析文本在解析成功后写入 R2 的 text object，D1 只存文件元数据、解析状态和 text key。部署侧仍需创建 D1、R2、绑定 `DB`/`MANUSCRIPTS`、设置 `JWT_SECRET` 并推送 `main`，详见「部署到 Cloudflare Pages」。
 
 ## 给后续 AI 协作者
 
-- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库，Llama 3.1 8B 用于政策问答和只读编辑 Agent）；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有工具注册、模型路由和审计表，但不是通用自主 Agent，也没有 AI Gateway。
+- 先读本节和路线图；当前接入了可选的 Workers AI（embedding 用于推荐/政策检索/知识库/作者问稿，Llama 3.1 8B 用于政策问答、作者问稿和只读编辑 Agent；生产环境在 `[env.production]` 中启用，本地默认不加载）；审稿人 AI 审稿任务使用 Vercel AI SDK + DeepSeek（`deepseek-chat`），失败回退 Workers AI/规则草稿；知识库 RAG 使用 D1 存 chunk 与 embedding JSON（演示规模），没有 Vectorize；Agent 有工具注册、模型路由和审计表，但不是通用自主 Agent，也没有 AI Gateway。
 - 不要为了演示而伪造 AI 能力；如果 README 或 UI 写“AI 已接入”，必须同时有真实 binding、接口和可复现的调用链。
 - 多租户是硬约束：所有查询、检索、工具调用都必须带 `tenant_id`，并在服务端校验 membership；RAG 向量检索也必须先做租户过滤。
 - AI 写操作必须 human-in-the-loop：Agent 只能产出建议和草稿；邀请审稿人、编辑决定、发布必须由编辑确认，并写入审计表。
-- Agent 的模型上下文不包含作者身份、已分配审稿人身份和编辑机密备注；候选审稿人姓名/单位仅在审稿人推荐意图下进入 prompt。不要把这三类敏感信息加进 prompt。
+- Agent 的模型上下文不包含作者身份、已分配审稿人身份和编辑机密备注；候选审稿人姓名/单位仅在审稿人推荐意图下进入 prompt。不要把这三类敏感信息加进 prompt。作者 AI 投稿助手只读取该作者自己的稿件、期刊政策、匿名完成的审稿意见和决定信，绝不包含审稿人姓名、单位或编辑机密备注。审稿人 AI 审稿任务只读取该审稿人被分配的稿件、期刊政策、知识库和该审稿人自己的记录，绝不读取其他审稿人的意见或编辑机密备注。
 - 技术偏好：单仓库 + Cloudflare 原生（D1 / R2 / Workers AI；后续可加 Queue / AI Gateway / Vectorize）、前后端分离部署、无 ORM、最小依赖；不要引入微服务或自建服务器。
 - 下一步优先级：P3 增强（Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、专业查重/AI 检测接入、更多只读工具），或补 P1 增强（邮件通知、修回重投、PDF 校样）。
 - 改动后至少运行 `pnpm typecheck && pnpm build`；涉及页面或 API 时用 `pnpm dev` 做端到端验证。
@@ -70,7 +70,7 @@
 | 数据库 | Cloudflare D1（SQLite），手写 SQL，无 ORM |
 | 静态资源 | Cloudflare Pages（构建输出 `out/`），Functions 仅负责 SPA 回退 |
 | 认证 | JWT（WebCrypto HMAC-SHA256）+ HttpOnly Cookie；密码 PBKDF2-SHA256 |
-| AI | Workers AI（`@cf/baai/bge-m3` embedding + `@cf/meta/llama-3.1-8b-instruct`，可选）；审稿人全文预审（启发式 + 可选 LLM）；知识库 RAG（D1 chunk + embedding JSON）；Agent Harness（工具注册 + 模型路由 + 审计）；未绑定时回退关键词检索、条款展示、启发式预审与规则 Agent |
+| AI | Workers AI（`@cf/baai/bge-m3` embedding + `@cf/meta/llama-3.1-8b-instruct`，生产环境启用，本地默认不加载）；DeepSeek `deepseek-chat`（审稿人 AI 审稿任务主模型，Vercel AI SDK Harness）；作者 AI 投稿助手（本人稿件 + 政策 + 匿名意见）；审稿人全文预审（启发式 + 可选 LLM）；知识库 RAG（D1 chunk + embedding JSON）；Agent Harness（工具注册 + 模型路由 + 审计）；未绑定时回退关键词检索、条款展示、启发式预审与规则 Agent |
 
 ## 目录结构
 
@@ -82,15 +82,15 @@ petsMetrics/
 │   │   └── src/
 │   │       ├── index.ts
 │   │       ├── middleware/ # 会话与租户权限
-│   │       ├── routes/     # auth / manuscripts / reviews / decisions / recommendations / policies / rag / precheck / agent
+│   │       ├── routes/     # auth / manuscripts / reviews / decisions / recommendations / policies / rag / precheck / author-ask / review-task / agent
 │   │       ├── data/       # 政策知识库（静态语料）
-│   │       └── lib/        # jwt / password / session / row mapping / recommendation / harness / rag / pdf
+│   │       └── lib/        # jwt / password / session / row mapping / recommendation / fulltext / harness / rag / pdf / author-ask / review-task
 │   └── web/                # React SPA（构建到仓库根目录 out/）
 │       └── src/
 ├── functions/
 │   └── [[path]].ts         # 仅 SPA 深链回退，不再承载 API
 ├── packages/shared/        # 前后端共享类型
-├── migrations/             # D1 schema + demo seed + RAG/全文/预审表
+├── migrations/             # D1 schema + demo seed + RAG/全文/预审/任务审计表
 ├── scripts/hash-password.mjs
 ├── scripts/ingest_pdf.py   # 本地批量 PDF 入库
 └── wrangler.toml           # Pages 项目名 / 输出目录 / 本地 D1 与 R2 绑定（供 db 命令使用）
@@ -160,9 +160,9 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 
 ### 端到端演示路径（P1-lite）
 
-1. 作者登录 → 稿件中心 → 新建投稿 → 上传 PDF 即提交成功（状态「已投稿」）→ 详情页后台解析全文，失败可重试
+1. 作者登录 → 稿件中心 → 新建投稿 → 上传 PDF 即提交成功（状态「已投稿」）→ 详情页后台解析全文，失败可重试 → 解析完成后在「AI 投稿助手」里问稿件内容、格式要求或审稿意见
 2. 编辑登录 → 打开该稿件 → 查看「审稿人推荐」→ 邀请同租户审稿人 → 状态变为「审理中」
-3. 审稿人登录 → 打开稿件 → 接受审稿 → AI 预审（总结全文 / 检查 AI 痕迹）→ 填写意见与建议并提交 → 状态变为「审稿完成」
+3. 审稿人登录 → 打开稿件 → 接受审稿 → AI 预审（总结全文 / 检查 AI 痕迹）→ 生成 AI 审稿草稿并填入表单 → 人工修改后提交 → 状态变为「审稿完成」
 4. 编辑登录 → 打开稿件 → 提交编辑决定（接收 / 小修 / 大修 / 拒稿）→ 状态推进，并写入流转记录
 5. 任意账号 → AI 助手 → 选择期刊范围 → 提问，回答附政策来源
 6. 编辑登录 → 打开稿件 → AI 编辑助手 → 总结审稿 / 起草决定信 → 填入决定面板 → 人工提交
@@ -187,33 +187,37 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
    npx wrangler d1 create vertex-db
    npx wrangler r2 bucket create vertex-manuscripts
    ```
-   把输出的 `database_id` 同时填进根目录 [wrangler.toml](./wrangler.toml) 和 [apps/api/wrangler.toml](./apps/api/wrangler.toml)。API Worker 的绑定（`DB` / `MANUSCRIPTS`）都在 `apps/api/wrangler.toml` 里，不需要再在 Pages 面板添加。
+   把输出的 `database_id` 同时填进根目录 [wrangler.toml](./wrangler.toml) 和 [apps/api/wrangler.toml](./apps/api/wrangler.toml)（后者有顶层与 `[env.production]` 两处）。API Worker 的绑定（`DB` / `MANUSCRIPTS`）都在 `apps/api/wrangler.toml` 里，不需要再在 Pages 面板添加。
 
 3. **初始化数据库**
    ```bash
    pnpm db:init:remote
    ```
-   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文、`0006_manuscript_file.sql` 的文件名字段、`0007_manuscript_files.sql` 的 R2 文件元数据表、`0008_parse_status.sql` 的异步解析状态字段），仅用于演示环境。
+   会先 DROP 再建表（含 `0003_rag.sql` 的 RAG 表、`0004_precheck.sql` 的全文/预审表、`0005_seed_fulltext.sql` 的演示全文、`0006_manuscript_file.sql` 的文件名字段、`0007_manuscript_files.sql` 的 R2 文件元数据表、`0008_parse_status.sql` 的异步解析状态字段、`0009_agent_tasks.sql` 的任务审计表），仅用于演示环境。
 
 4. **设置 API 密钥**
    ```bash
    npx wrangler secret put JWT_SECRET --config apps/api/wrangler.toml
+   npx wrangler secret put DEEPSEEK_API_KEY --config apps/api/wrangler.toml --env production
    ```
-   本地开发用 `apps/api/.dev.vars`（已 gitignore）。
+   本地开发用 `apps/api/.dev.vars`（已 gitignore）；把 `DEEPSEEK_API_KEY` 也放在这里即可本地调用 DeepSeek，不要把 key 提交到仓库。
 
 5. **部署 API Worker**
    ```bash
    pnpm deploy:api
    ```
-   `apps/api/wrangler.toml` 已声明自定义域 `api.petsmetrics.com`；当 `petsmetrics.com` 的 DNS 在同一个 Cloudflare 账户时，部署会自动创建解析。也可以在 Dashboard → Workers → `petsmetrics-api` → Settings → Domains & Routes 手动绑定。
+   `pnpm deploy:api` 等价于 `wrangler deploy --config apps/api/wrangler.toml --env production`，会同时应用 `[env.production]` 中的 D1 / R2 / Workers AI 绑定。`apps/api/wrangler.toml` 已声明自定义域 `api.petsmetrics.com`；当 `petsmetrics.com` 的 DNS 在同一个 Cloudflare 账户时，部署会自动创建解析。也可以在 Dashboard → Workers → `petsmetrics-api` → Settings → Domains & Routes 手动绑定。
    验证：`curl https://api.petsmetrics.com/api/health`。
 
-6. **启用 Workers AI（推荐，可选）**
-   - 在 [apps/api/wrangler.toml](./apps/api/wrangler.toml) 中取消 `[ai]` / `binding = "AI"` 的注释，再执行一次 `pnpm deploy:api`。
-   - 本地开发默认不启用：Workers AI 绑定在 `wrangler dev` 下必须走远程会话，会让本地启动依赖网络和登录。
-   - 配好后：审稿人推荐从关键词匹配切换为 `@cf/baai/bge-m3` 语义匹配；政策问答和知识库问答用 embedding 检索 + `@cf/meta/llama-3.1-8b-instruct` 生成带引用的回答；编辑 Agent 使用同一模型生成分析与决定信草稿。
-   - 不配置也能运行：推荐显示「关键词匹配」，问答显示检索条款/片段与来源，Agent 显示「规则分析」。
-   - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL` 覆盖；默认值在 `apps/api/wrangler.toml`。
+6. **Workers AI 与 DeepSeek**
+   - `apps/api/wrangler.toml` 的 `[env.production.ai]` 已声明 `AI` 绑定，执行 `pnpm deploy:api` 后生产环境即启用；不需要再手动取消注释。
+   - 审稿人 AI 审稿任务优先使用 DeepSeek：`[env.production.vars]` 已写 `DEEPSEEK_BASE_URL=https://api.deepseek.com`、`DEEPSEEK_MODEL=deepseek-chat`；`DEEPSEEK_API_KEY` 通过 `wrangler secret put` 设置。
+   - 本地开发：在 `apps/api/.dev.vars` 加 `DEEPSEEK_API_KEY=...` 即可真跑 DeepSeek；不加载 `[env.production]`，所以 Workers AI 仍不绑定，embedding 走关键词回退。
+   - 失败链：DeepSeek 超时/失败 → Workers AI 单次生成（生产有绑定）→ 规则草稿；UI 会标明实际路径。
+   - 启用 Workers AI 后：审稿人推荐从关键词匹配切换为 `@cf/baai/bge-m3` 语义匹配；政策问答、知识库问答、作者问稿用 embedding 检索 + `@cf/meta/llama-3.1-8b-instruct` 生成带引用的回答；编辑 Agent 使用同一模型生成分析与决定信草稿。
+   - 不启用也能运行：推荐显示「关键词匹配」，问答显示检索条款/片段与来源，作者问稿显示「检索片段」，审稿人任务显示「规则草稿」，编辑 Agent 显示「规则分析」。
+   - 如需关闭生产 AI，删除 `[env.production.ai]` 后重新部署。
+   - 模型名可以通过 `AI_CHAT_MODEL`、`AI_CHAT_FALLBACK_MODEL`、`AI_EMBEDDING_MODEL`、`AI_EMBEDDING_FALLBACK_MODEL`、`DEEPSEEK_MODEL` 覆盖；默认值在 `apps/api/wrangler.toml` 的 `[env.production.vars]`。
    - 知识库 PDF 入库脚本在本地或 CI 运行；线上投稿把 PDF 原文件存入 R2，详情页调用 `POST /api/manuscripts/:id/parse` 由 Worker 内的 `unpdf` 异步解析，抽取文本写回 R2，解析失败可重试，审稿人始终能下载原 PDF。
 
 7. **推送前端**
@@ -227,7 +231,7 @@ curl -X POST http://127.0.0.1:8787/api/rag/ask \
 手动部署（不走 Git 集成时）：
 
 ```bash
-pnpm deploy:api   # wrangler deploy --config apps/api/wrangler.toml
+pnpm deploy:api   # wrangler deploy --config apps/api/wrangler.toml --env production
 pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsmetrics
 ```
 
@@ -252,7 +256,7 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
 
 - **P1 · 评审工作流（P1-lite 已完成）**：已实现 PDF 必填投稿、PDF 存 R2、后台异步解析与重试、编辑邀请审稿人、审稿人接受/拒绝/提交意见、编辑决定、状态流转与审计。剩余：PDF 校样、邮件通知与催审、修回重投、可配置审稿表单。
 - **P2 · 出版生产**：JATS XML 生成、DOI mock 注册、卷期编排、期刊站点与品牌配置。
-- **P3 · AI 辅助（P3-lite 已完成）**：已实现审稿人推荐、期刊政策问答（语义检索 + LLM 生成 + 引用）、知识库 RAG（文档入库 + 混合检索 + 引用）、只读编辑 Agent Harness（工具注册 + 模型路由 + 审计 + 决定信草稿 + 人工确认）。剩余：Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、更多只读工具。
+- **P3 · AI 辅助（P3-lite 已完成）**：已实现审稿人推荐、期刊政策问答（语义检索 + LLM 生成 + 引用）、知识库 RAG（文档入库 + 混合检索 + 引用）、作者 AI 投稿助手（本人稿件 + 政策 + 匿名意见的问答）、审稿人 AI 审稿任务（Vercel AI SDK + DeepSeek 的结构化审稿草稿）、只读编辑 Agent Harness（工具注册 + 模型路由 + 审计 + 决定信草稿 + 人工确认）。剩余：Vectorize、AI Gateway、Agent 审计查看页、真实 function calling、更多只读工具。
 - **P4 · 演示打磨**：更多种子数据、性能与可访问性检查。
 
 ### AI / RAG 现状与计划（P3）
@@ -283,6 +287,21 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
   - 有 AI：先分块摘要，再用 Llama 输出结构化摘要、信号、置信度和风险提示；无 AI：返回启发式统计与抽取式摘要，`mode=heuristic`。
   - 权限：编辑或被分配的审稿人可调用；作者不能调用。审计写入 `precheck_runs`。
   - 边界：这不是查重，也不是可靠的 AI 检测；信号只能作为辅助，不能作为拒稿依据。
+- **已实现：审稿人 AI 审稿任务（Harness）**
+  - 入口：审稿人接受邀请后，在稿件详情页「AI 审稿草稿」生成；接口为 `POST /api/manuscripts/:id/review-task`。
+  - Harness：Vercel AI SDK + DeepSeek `deepseek-chat`（Zod 结构化交付）；DeepSeek 失败或未配置时回退 Workers AI 单次生成，再失败回退规则草稿。
+  - 工具：稿件元数据、全文切块检索（章节/页码/原文）、期刊政策、知识库、该审稿人自己的审稿记录；固定工作流，模型不自由选工具。
+  - 隐私：不读取其他审稿人的意见、编辑机密备注或作者身份；只读，无写库工具。
+  - 交付物：推荐意见、置信度、摘要、优点、主要问题、给作者的问题、审稿意见草稿、机密备注草稿、原文证据、政策引用；原文证据只保留能在稿件片段中匹配到的引用。
+  - 人审：只能「填入审稿表单」，最终由审稿人修改并提交；Agent 不提交审稿。
+  - 审计：写入 `agent_tasks`（角色、任务类型、provider/model、交付物、工具轨迹、token、延迟）。
+- **已实现：作者 AI 投稿助手**
+  - 入口：作者打开自己的稿件详情页 →「AI 投稿助手」；接口为 `POST /api/manuscripts/:id/ask`。
+  - 权限：仅稿件作者本人可调用；编辑使用编辑 Agent，审稿人使用 AI 预审，三个入口互不复用。
+  - 上下文：只读取该作者自己的稿件全文（优先 R2 的解析文本）、题名/摘要/关键词/状态、同期刊政策、已完成审稿的匿名意见和最近一次决定信；支持最近 4 轮追问；**不包含**审稿人姓名/单位、编辑机密备注或其他人的稿件。
+  - 检索：全文结构感知切块后做中英混合关键词预选；有 AI 时加 `bge-m3` embedding 混合排序；政策检索复用 `searchPolicyCitations`。
+  - 生成：Llama 3.1 8B 基于编号上下文回答，要求 `[1][2]` 引用；无 AI 或生成失败时返回相关稿件片段、政策条款与匿名意见，`mode=extractive`，UI 标注「检索片段」。
+  - 边界：只读；不预测录用结果、不替代编辑决定；全文未解析时返回 `full_text_missing`（409）。
 - **已实现：只读编辑 Agent Harness**
   - 工具：`manuscript.read`、`reviews.read`（匿名、不含编辑机密备注）、`policy.search`、`knowledge.search`、`reviewers.recommend`。工具是显式注册的函数，不再是路由里的内联 SQL。
   - 模型路由：`ModelRouter` 按 `AI_CHAT_MODEL` / `AI_CHAT_FALLBACK_MODEL` 和 `AI_EMBEDDING_MODEL` / `AI_EMBEDDING_FALLBACK_MODEL` 依次尝试，响应会记录实际使用的模型；没有 AI binding 时直接走规则回退。
@@ -309,7 +328,12 @@ pnpm deploy       # pnpm build && wrangler pages deploy out --project-name petsm
 - **Agent 审计在哪看**：编辑账号调用 `GET /api/agent/runs?tenantId=...&manuscriptId=...`，返回最近 20 次运行的模型、工具轨迹和延迟。
 - **AI 预审显示“启发式分析”或没有信号**：本地没有绑定 `AI`，系统只做重复句、模板词、句长等启发式统计；没有信号不代表稿件一定不是 AI 写作。绑定 `AI` 后会增加 LLM 全文摘要和结构化信号。
 - **作者上传 PDF 失败**：只支持 PDF；上传成功即投稿成功，后台解析失败不影响审稿，可在稿件详情页重试。稿件 PDF 不做应用层字符数限制；超大 PDF 受 Cloudflare 请求体/Worker 内存约束。原始 PDF 存 R2，解析文本在解析成功后写入 R2。
-- **审稿人看不到 AI 预审**：只有编辑或被分配的审稿人可以使用；作者不能调用；稿件还必须已有全文。
+- **审稿人看不到 AI 预审**：只有编辑或被分配的审稿人可以使用；作者不能调用 AI 预审，但作者在自己的稿件详情页有独立的「AI 投稿助手」；稿件还必须已有全文。
+- **作者 AI 投稿助手显示「检索片段」**：本地没有 Workers AI 绑定，或生成失败；系统会返回最相关的稿件片段、政策条款与匿名审稿意见，不会伪造生成回答。
+- **作者 AI 投稿助手提示解析中**：PDF 全文还没 `ready`；等解析完成或由作者/编辑在详情页重试后再提问。
+- **审稿人 AI 审稿草稿显示「规则草稿」**：没有配置 `DEEPSEEK_API_KEY`，且 Workers AI 不可用或生成失败；配置 DeepSeek key 后重新生成即可。
+- **审稿人看不到 AI 审稿草稿**：先接受审稿邀请；只有被分配的审稿人可用；稿件还必须已完成全文解析。
+- **AI 审稿草稿可以自动提交吗**：不能。AI 只生成草稿，「填入审稿表单」后必须由审稿人核对、修改并手动提交。
 
 ## 常用命令
 
@@ -318,7 +342,7 @@ pnpm typecheck        # 全仓库类型检查（web / api / shared）
 pnpm build            # 构建 SPA 到根目录 out/
 pnpm dev              # 本地全栈开发（API Worker + Vite）
 pnpm deploy           # 构建并手动部署 SPA 到 Pages 项目 petsmetrics
-pnpm deploy:api       # 部署 API Worker 到 api.petsmetrics.com
+pnpm deploy:api       # 部署 API Worker 到 api.petsmetrics.com（--env production，含 AI 绑定）
 pnpm db:init          # 重置本地 D1（schema + demo data + RAG/审计表）
 pnpm db:init:remote   # 重置线上 D1（危险，仅演示）
 node scripts/hash-password.mjs <password>   # 生成 seed 用的密码哈希

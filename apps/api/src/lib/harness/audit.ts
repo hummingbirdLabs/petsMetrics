@@ -48,3 +48,58 @@ export async function recordAgentRun(db: D1Database, input: AgentRunInput): Prom
 
   return id;
 }
+
+export interface AgentTaskInput {
+  tenantId: string;
+  manuscriptId: string | null;
+  actorId: string;
+  actorRole: string;
+  taskType: string;
+  status: string;
+  provider: string | null;
+  model: string | null;
+  input: unknown;
+  deliverable: unknown;
+  citations: unknown;
+  tools: unknown;
+  usage: unknown;
+  latencyMs: number;
+}
+
+/**
+ * Role-agnostic task audit. Unlike agent_runs (editor-only free-form Q&A),
+ * this stores a typed deliverable so future author/reviewer/editor tasks share
+ * one record shape.
+ */
+export async function recordAgentTask(db: D1Database, input: AgentTaskInput): Promise<string> {
+  const id = crypto.randomUUID();
+
+  await db
+    .prepare(
+      `INSERT INTO agent_tasks
+         (id, tenant_id, manuscript_id, actor_id, actor_role, task_type, status, provider, model,
+          input_json, deliverable_json, citations_json, tool_trace_json, usage_json, latency_ms, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      input.tenantId,
+      input.manuscriptId,
+      input.actorId,
+      input.actorRole,
+      input.taskType,
+      input.status,
+      input.provider,
+      input.model,
+      JSON.stringify(input.input),
+      JSON.stringify(input.deliverable),
+      JSON.stringify(input.citations),
+      JSON.stringify(input.tools),
+      JSON.stringify(input.usage ?? null),
+      input.latencyMs,
+      new Date().toISOString(),
+    )
+    .run();
+
+  return id;
+}

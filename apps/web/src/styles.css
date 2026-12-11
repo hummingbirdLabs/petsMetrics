@@ -2546,6 +2546,43 @@ li {
   padding: 44px 16px;
 }
 
+.review-ai {
+  margin: 4px 0 20px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfaf6;
+}
+
+.review-ai-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.review-ai-head h4 {
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--ink-900);
+}
+
+.review-ai-head p {
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.review-ai-list {
+  margin: 6px 0 0 18px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-700);
+}
+
+.review-ai .field {
+  margin-bottom: 10px;
+}
+
 .agent-result {
   margin-top: 20px;
   padding-top: 18px;

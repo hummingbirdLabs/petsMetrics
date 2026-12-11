@@ -17,6 +17,9 @@ export interface Env {
   AI_CHAT_FALLBACK_MODEL?: string;
   AI_EMBEDDING_MODEL?: string;
   AI_EMBEDDING_FALLBACK_MODEL?: string;
+  DEEPSEEK_API_KEY?: string;
+  DEEPSEEK_BASE_URL?: string;
+  DEEPSEEK_MODEL?: string;
   RAG_SCAN_LIMIT?: string;
 }
 

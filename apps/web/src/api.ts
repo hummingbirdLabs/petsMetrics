@@ -1,5 +1,6 @@
 import type {
   AgentRunSummary,
+  AuthorAskResponse,
   Bootstrap,
   DashboardData,
   EditorialAgentResponse,
@@ -13,6 +14,7 @@ import type {
   RagSearchResponse,
   ReviewerOption,
   ReviewerRecommendationResponse,
+  ReviewTaskResponse,
 } from '@vertex/shared';
 
 export class ApiError extends Error {
@@ -180,6 +182,20 @@ export const api = {
     request<PrecheckResponse>(`/api/manuscripts/${manuscriptId}/precheck`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  runReviewTask: (manuscriptId: string, payload: { instructions?: string } = {}) =>
+    request<ReviewTaskResponse>(`/api/manuscripts/${manuscriptId}/review-task`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  askManuscript: (
+    manuscriptId: string,
+    question: string,
+    history: Array<{ question: string; answer: string }> = [],
+  ) =>
+    request<AuthorAskResponse>(`/api/manuscripts/${manuscriptId}/ask`, {
+      method: 'POST',
+      body: JSON.stringify({ question, history }),
     }),
   parseManuscript: (manuscriptId: string) =>
     request<{ status: string; totalPages?: number; chars?: number }>(

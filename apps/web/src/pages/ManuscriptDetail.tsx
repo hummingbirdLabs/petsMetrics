@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type {
+  AuthorAskResponse,
+  AuthorAskSource,
   EditorialAgentResponse,
   ManuscriptDetailResponse,
   PrecheckResponse,
   ReviewerOption,
   ReviewerRecommendationResponse,
+  ReviewTaskResponse,
 } from '@vertex/shared';
 import { api, apiUrl, ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -17,6 +20,12 @@ import { formatDate, initials } from '../lib/format';
 
 const RECOMMENDATION_OPTIONS = ['accept', 'minor_revision', 'major_revision', 'reject'] as const;
 const AGENT_SUGGESTIONS = ['agent.q1', 'agent.q2', 'agent.q3', 'agent.q4'];
+const AUTHOR_ASK_SUGGESTIONS = ['authorAsk.q1', 'authorAsk.q2', 'authorAsk.q3', 'authorAsk.q4'];
+
+interface AuthorAskTurnView {
+  question: string;
+  response: AuthorAskResponse;
+}
 const AGENT_TOOL_LABELS: Record<string, string> = {
   'manuscript.read': 'agent.tool.manuscript',
   'reviews.read': 'agent.tool.reviews',
@@ -158,6 +167,8 @@ export function ManuscriptDetail() {
             <ReviewerTaskPanel
               reviewId={myReviewId}
               status={myReviewStatus}
+              manuscriptId={manuscript.id}
+              hasFullText={hasFullText}
               onDone={refresh}
             />
           )}
@@ -169,6 +180,10 @@ export function ManuscriptDetail() {
               canParse={permissions.canParse}
               onDone={refresh}
             />
+          )}
+
+          {permissions.viewerRole === 'author' && (
+            <AuthorAskPanel manuscriptId={manuscript.id} hasFullText={hasFullText} />
           )}
 
           {permissions.canPrecheck && (
@@ -730,10 +745,14 @@ function DecisionPanel({
 function ReviewerTaskPanel({
   reviewId,
   status,
+  manuscriptId,
+  hasFullText,
   onDone,
 }: {
   reviewId: string;
   status: TaskStatus;
+  manuscriptId: string;
+  hasFullText: boolean;
   onDone: () => void;
 }) {
   const { t } = useI18n();
@@ -742,12 +761,14 @@ function ReviewerTaskPanel({
   const [confidential, setConfidential] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<'validation' | 'server' | null>(null);
+  const [aiApplied, setAiApplied] = useState(false);
 
   useEffect(() => {
     setRecommendation('accept');
     setComments('');
     setConfidential('');
     setError(null);
+    setAiApplied(false);
   }, [reviewId]);
 
   const act = async (action: 'accept' | 'decline') => {
@@ -821,7 +842,21 @@ function ReviewerTaskPanel({
           {error && <p className="form-error">{t('action.error')}</p>}
         </>
       ) : (
-        <form className="form-grid" onSubmit={onSubmit}>
+        <>
+          <ReviewAiDraftPanel
+            manuscriptId={manuscriptId}
+            hasFullText={hasFullText}
+            onApply={(draft) => {
+              if (draft.recommendation) setRecommendation(draft.recommendation);
+              setComments(draft.comments);
+              setConfidential(draft.confidentialNote ?? '');
+              setAiApplied(true);
+            }}
+          />
+
+          {aiApplied && <p className="assistant-note">{t('reviewAi.applied')}</p>}
+
+          <form className="form-grid" onSubmit={onSubmit}>
           <label className="field">
             <span>{t('reviewTask.recommendation')}</span>
             <select
@@ -869,8 +904,268 @@ function ReviewerTaskPanel({
             </button>
           </div>
         </form>
+        </>
       )}
     </section>
+  );
+}
+
+function ReviewAiDraftPanel({
+  manuscriptId,
+  hasFullText,
+  onApply,
+}: {
+  manuscriptId: string;
+  hasFullText: boolean;
+  onApply: (draft: ReviewTaskResponse) => void;
+}) {
+  const { t } = useI18n();
+  const [instructions, setInstructions] = useState('');
+  const [result, setResult] = useState<ReviewTaskResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setInstructions('');
+    setResult(null);
+    setError(false);
+  }, [manuscriptId]);
+
+  const run = async () => {
+    if (!hasFullText) return;
+
+    setLoading(true);
+    setError(false);
+    try {
+      setResult(
+        await api.runReviewTask(manuscriptId, {
+          instructions: instructions.trim() || undefined,
+        }),
+      );
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const providerLabel = (provider: ReviewTaskResponse['provider']) => {
+    if (provider === 'deepseek') return t('reviewAi.providerDeepseek');
+    if (provider === 'workers-ai') return t('reviewAi.providerWorkersAi');
+    return t('reviewAi.providerRule');
+  };
+
+  return (
+    <div className="review-ai">
+      <div className="review-ai-head">
+        <div>
+          <h4>{t('reviewAi.title')}</h4>
+          <p className="muted">{t('reviewAi.hint')}</p>
+        </div>
+      </div>
+
+      {!hasFullText ? (
+        <div className="empty-inline">{t('reviewAi.noFullText')}</div>
+      ) : (
+        <>
+          <label className="field">
+            <span>{t('reviewAi.instructions')}</span>
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={instructions}
+              onChange={(event) => setInstructions(event.target.value)}
+              placeholder={t('reviewAi.instructionsPlaceholder')}
+            />
+          </label>
+
+          <div className="action-row">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={loading}
+              onClick={() => void run()}
+            >
+              {loading
+                ? t('reviewAi.generating')
+                : result
+                  ? t('reviewAi.regenerate')
+                  : t('reviewAi.generate')}
+            </button>
+          </div>
+
+          {error && (
+            <div className="state-card state-card-inline">
+              <Icon name="inbox" size={26} />
+              <p>{t('reviewAi.error')}</p>
+              <button type="button" className="btn btn-outline" onClick={() => void run()}>
+                {t('common.retry')}
+              </button>
+            </div>
+          )}
+
+          {loading && (
+            <div className="state-card state-card-inline">
+              <span className="spinner" />
+              <p>{t('reviewAi.generating')}</p>
+            </div>
+          )}
+
+          {!loading && !error && !result && (
+            <p className="assistant-note">{t('reviewAi.empty')}</p>
+          )}
+
+          {result && (
+            <div className="agent-result">
+              <div className="answer-meta">
+                <span
+                  className={`mode-badge mode-${result.mode === 'generated' ? 'generated' : 'extractive'}`}
+                >
+                  {result.mode === 'generated'
+                    ? t('reviewAi.modeGenerated')
+                    : t('reviewAi.modeRule')}
+                </span>
+                <span className="method-badge method-lexical">
+                  {providerLabel(result.provider)}
+                </span>
+                {result.model && (
+                  <span className="method-badge method-lexical">{result.model}</span>
+                )}
+                <span className={`method-badge method-${result.retrieval}`}>
+                  {result.retrieval === 'semantic'
+                    ? t('reviewAi.retrievalSemantic')
+                    : t('reviewAi.retrievalLexical')}
+                </span>
+                <span className={`verdict-badge verdict-${result.confidence}`}>
+                  {t('reviewAi.confidence')} · {t(`reviewAi.confidence.${result.confidence}`)}
+                </span>
+              </div>
+
+              <div className="agent-section">
+                <span className="agent-label">{t('reviewAi.recommendation')}</span>
+                <p className="answer-text">
+                  {result.recommendation
+                    ? t(`rec.${result.recommendation}`)
+                    : t('reviewAi.noRecommendation')}
+                </p>
+              </div>
+
+              <div className="agent-section">
+                <span className="agent-label">{t('reviewAi.summary')}</span>
+                <p className="answer-text">{result.summary}</p>
+              </div>
+
+              {result.strengths.length > 0 && (
+                <div className="agent-section">
+                  <span className="agent-label">{t('reviewAi.strengths')}</span>
+                  <ul className="review-ai-list">
+                    {result.strengths.map((item, index) => (
+                      <li key={`${index}-${item.slice(0, 24)}`}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {result.weaknesses.length > 0 && (
+                <div className="agent-section">
+                  <span className="agent-label">{t('reviewAi.weaknesses')}</span>
+                  <ul className="review-ai-list">
+                    {result.weaknesses.map((item, index) => (
+                      <li key={`${index}-${item.slice(0, 24)}`}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {result.questions.length > 0 && (
+                <div className="agent-section">
+                  <span className="agent-label">{t('reviewAi.questions')}</span>
+                  <ul className="review-ai-list">
+                    {result.questions.map((item, index) => (
+                      <li key={`${index}-${item.slice(0, 24)}`}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="agent-draft">
+                <div className="agent-draft-head">
+                  <span className="agent-label">{t('reviewAi.comments')}</span>
+                  <div className="agent-draft-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => onApply(result)}
+                    >
+                      {t('reviewAi.apply')}
+                    </button>
+                  </div>
+                </div>
+                <pre className="draft-letter">{result.comments}</pre>
+              </div>
+
+              {result.evidence.length > 0 && (
+                <div className="agent-section">
+                  <span className="agent-label">{t('reviewAi.evidence')}</span>
+                  <ul className="precheck-signals">
+                    {result.evidence.map((item, index) => (
+                      <li
+                        key={`${index}-${item.quote.slice(0, 24)}`}
+                        className="precheck-signal"
+                      >
+                        <blockquote>{item.quote}</blockquote>
+                        <div className="precheck-signal-meta">
+                          <p>
+                            {[
+                              item.section,
+                              item.page !== null
+                                ? t('authorAsk.page', { page: item.page })
+                                : null,
+                              item.note,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {result.citations.length > 0 && (
+                <div className="agent-citations">
+                  <span className="agent-label">{t('reviewAi.policies')}</span>
+                  <ul>
+                    {result.citations.map((citation, index) => (
+                      <li key={citation.id}>
+                        <span className="citation-index">[{index + 1}]</span>
+                        <span>
+                          {citation.title} · {citation.section}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="agent-tools">
+                <span className="agent-label">{t('reviewAi.tools')}</span>
+                <div className="tool-chips">
+                  {result.toolTrace.map((trace) => (
+                    <span key={trace.tool} className="tool-chip">
+                      {trace.tool} · {trace.summary}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <p className="assistant-disclaimer">{result.disclaimer}</p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -1206,6 +1501,224 @@ function ParsePanel({
             </button>
           </div>
         )}
+    </section>
+  );
+}
+
+function AuthorAskPanel({
+  manuscriptId,
+  hasFullText,
+}: {
+  manuscriptId: string;
+  hasFullText: boolean;
+}) {
+  const { t } = useI18n();
+  const [question, setQuestion] = useState('');
+  const [turns, setTurns] = useState<AuthorAskTurnView[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<'missing' | 'server' | null>(null);
+
+  useEffect(() => {
+    setQuestion('');
+    setTurns([]);
+    setError(null);
+  }, [manuscriptId]);
+
+  const ask = async (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed.length < 3) return;
+
+    if (!hasFullText) {
+      setError('missing');
+      return;
+    }
+
+    const history = turns.map((turn) => ({
+      question: turn.question,
+      answer: turn.response.answer ?? '',
+    }));
+
+    setQuestion(trimmed);
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api.askManuscript(manuscriptId, trimmed, history);
+      setTurns((previous) => [...previous, { question: trimmed, response: result }]);
+      setQuestion('');
+    } catch (failure) {
+      setError(failure instanceof ApiError && failure.status === 409 ? 'missing' : 'server');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(question);
+  };
+
+  const sourceLabel = (source: AuthorAskSource) => {
+    if (source.kind === 'manuscript') return t('authorAsk.sourceManuscript');
+    if (source.kind === 'review') return t('authorAsk.sourceReview');
+    if (source.kind === 'decision') return t('authorAsk.sourceDecision');
+    return source.title;
+  };
+
+  const sourceMeta = (source: AuthorAskSource) => {
+    const parts: string[] = [];
+    if (source.kind === 'manuscript') {
+      if (source.section) parts.push(source.section);
+      if (source.page !== null) parts.push(t('authorAsk.page', { page: source.page }));
+    } else if (source.kind === 'review' || source.kind === 'decision') {
+      if (source.section) parts.push(t(`rec.${source.section}`));
+    } else if (source.section) {
+      parts.push(source.section);
+    }
+    return parts.join(' · ');
+  };
+
+  return (
+    <section className="card action-panel agent-card">
+      <header className="card-head">
+        <div>
+          <h3>{t('authorAsk.title')}</h3>
+          <p>{t('authorAsk.hint')}</p>
+        </div>
+      </header>
+
+      {!hasFullText ? (
+        <div className="empty-inline">{t('authorAsk.noFullText')}</div>
+      ) : (
+        <>
+          <form className="ask-form" onSubmit={onSubmit}>
+            <textarea
+              rows={3}
+              maxLength={500}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder={t('authorAsk.placeholder')}
+            />
+            <div className="ask-actions">
+              <span className="muted">{question.length}/500</span>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading || question.trim().length < 3}
+              >
+                {loading ? t('authorAsk.asking') : t('authorAsk.ask')}
+              </button>
+            </div>
+          </form>
+
+          <div className="suggestion-row">
+            <span className="suggestion-label">{t('authorAsk.suggestions')}</span>
+            {AUTHOR_ASK_SUGGESTIONS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className="suggestion-chip"
+                disabled={loading}
+                onClick={() => void ask(t(key))}
+              >
+                {t(key)}
+              </button>
+            ))}
+          </div>
+
+          {error && (
+            <div className="state-card state-card-inline">
+              <Icon name="inbox" size={26} />
+              <p>{error === 'missing' ? t('authorAsk.noFullText') : t('authorAsk.error')}</p>
+              <button type="button" className="btn btn-outline" onClick={() => void ask(question)}>
+                {t('common.retry')}
+              </button>
+            </div>
+          )}
+
+          {loading && (
+            <div className="state-card state-card-inline">
+              <span className="spinner" />
+              <p>{t('authorAsk.asking')}</p>
+            </div>
+          )}
+
+          {!loading && !error && turns.length === 0 && (
+            <div className="state-card state-card-inline assistant-empty">
+              <Icon name="sparkles" size={26} />
+              <p>{t('authorAsk.empty')}</p>
+            </div>
+          )}
+
+          {turns.map((turn, turnIndex) => (
+            <div className="answer-block" key={`${turnIndex}-${turn.question.slice(0, 24)}`}>
+              <p className="assistant-note">
+                <strong>{t('authorAsk.questionLabel')}</strong> · {turn.question}
+              </p>
+
+              <div className="answer-meta">
+                <span className={`mode-badge mode-${turn.response.mode}`}>
+                  {turn.response.mode === 'generated'
+                    ? t('authorAsk.modeGenerated')
+                    : t('authorAsk.modeExtractive')}
+                </span>
+                <span className={`method-badge method-${turn.response.retrieval}`}>
+                  {turn.response.retrieval === 'semantic'
+                    ? t('authorAsk.retrievalSemantic')
+                    : t('authorAsk.retrievalLexical')}
+                </span>
+                {turn.response.model && (
+                  <span className="method-badge method-lexical">{turn.response.model}</span>
+                )}
+              </div>
+
+              {turn.response.mode === 'generated' && turn.response.answer ? (
+                <p className="answer-text">{turn.response.answer}</p>
+              ) : turn.response.sources.length > 0 ? (
+                <>
+                  <p className="assistant-note">{t('authorAsk.extractiveNote')}</p>
+                  <div className="extractive-list">
+                    {turn.response.sources.slice(0, 5).map((source, index) => (
+                      <div key={source.id} className="extractive-item">
+                        <span className="citation-index">[{index + 1}]</span>
+                        <div>
+                          <p>{source.excerpt}</p>
+                          <span className="muted">
+                            {sourceLabel(source)}
+                            {sourceMeta(source) ? ` · ${sourceMeta(source)}` : ''}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="assistant-note">{t('authorAsk.noResults')}</p>
+              )}
+
+              {turn.response.sources.length > 0 && (
+                <div className="sources">
+                  <h4>{t('authorAsk.sources')}</h4>
+                  <ol className="source-list">
+                    {turn.response.sources.map((source, index) => (
+                      <li key={source.id}>
+                        <span className="citation-index">[{index + 1}]</span>
+                        <div>
+                          <strong>{sourceLabel(source)}</strong>
+                          {sourceMeta(source) && <span>{sourceMeta(source)}</span>}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {turnIndex === turns.length - 1 && (
+                <p className="assistant-disclaimer">{turn.response.disclaimer}</p>
+              )}
+            </div>
+          ))}
+        </>
+      )}
     </section>
   );
 }

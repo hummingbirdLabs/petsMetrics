@@ -9,6 +9,8 @@ import recommendations from './routes/recommendations';
 import policies from './routes/policies';
 import rag from './routes/rag';
 import precheck from './routes/precheck';
+import authorAsk from './routes/author-ask';
+import reviewTask from './routes/review-task';
 import agent from './routes/agent';
 import dashboard from './routes/dashboard';
 import { sessionMiddleware } from './middleware/session';
@@ -55,6 +57,8 @@ app.route('/api', recommendations);
 app.route('/api', policies);
 app.route('/api', rag);
 app.route('/api', precheck);
+app.route('/api', authorAsk);
+app.route('/api', reviewTask);
 app.route('/api', agent);
 app.route('/api', dashboard);
 
