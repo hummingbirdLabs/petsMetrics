@@ -370,55 +370,66 @@ rag.post('/rag/ask', async (c) => {
   }
 
   const router = createModelRouter(c.env);
-  const search = await searchRag(c.env.DB, router, {
-    tenantId,
-    journalId,
-    query: question,
-    topK: body?.topK,
-    scanLimit: c.env.RAG_SCAN_LIMIT ? Number(c.env.RAG_SCAN_LIMIT) : undefined,
-  });
+  try {
+    const search = await searchRag(c.env.DB, router, {
+      tenantId,
+      journalId,
+      query: question,
+      topK: body?.topK,
+      scanLimit: c.env.RAG_SCAN_LIMIT ? Number(c.env.RAG_SCAN_LIMIT) : undefined,
+    });
 
-  let mode: 'generated' | 'extractive' = 'extractive';
-  let answer: string | null = null;
+    let mode: 'generated' | 'extractive' = 'extractive';
+    let answer: string | null = null;
 
-  if (router.available && search.results.length > 0) {
-    const excerpts = search.results
-      .map(
-        (result, index) =>
-          `[${index + 1}] ${result.title} — ${result.section ?? 'Document'}${
-            result.pageStart ? ` (p.${result.pageStart})` : ''
-          }\n${result.content}`,
-      )
-      .join('\n\n');
+    if (router.available && search.results.length > 0) {
+      const excerpts = search.results
+        .map(
+          (result, index) =>
+            `[${index + 1}] ${result.title} — ${result.section ?? 'Document'}${
+              result.pageStart ? ` (p.${result.pageStart})` : ''
+            }\n${result.content}`,
+        )
+        .join('\n\n');
 
-    const generated = await router.chat(
-      [
-        {
-          role: 'system',
-          content:
-            'You are a knowledge-base assistant. Answer the user question using ONLY the numbered excerpts. Cite excerpts as [1], [2] where relevant. If the excerpts do not contain the answer, say that the source does not specify it. Answer in the same language as the question. Be concise and do not invent details.',
-        },
-        {
-          role: 'user',
-          content: `Question: ${question}\n\nExcerpts:\n${excerpts}`,
-        },
-      ],
-      { maxTokens: 700, temperature: 0.2 },
-    );
+      const generated = await router.chat(
+        [
+          {
+            role: 'system',
+            content:
+              'You are a knowledge-base assistant. Answer the user question using ONLY the numbered excerpts. Cite excerpts as [1], [2] where relevant. If the excerpts do not contain the answer, say that the source does not specify it. Answer in the same language as the question. Be concise and do not invent details.',
+          },
+          {
+            role: 'user',
+            content: `Question: ${question}\n\nExcerpts:\n${excerpts}`,
+          },
+        ],
+        { maxTokens: 700, temperature: 0.2 },
+      );
 
-    if (generated) {
-      answer = generated.text;
-      mode = 'generated';
+      if (generated) {
+        answer = generated.text;
+        mode = 'generated';
+      }
     }
-  }
 
-  const response: RagAskResponse = {
-    mode,
-    retrieval: search.retrieval,
-    answer,
-    citations: search.results,
-  };
-  return c.json(response);
+    const response: RagAskResponse = {
+      mode,
+      retrieval: search.retrieval,
+      answer,
+      citations: search.results,
+    };
+    return c.json(response);
+  } catch (error) {
+    console.error('rag ask failed', error);
+    return c.json(
+      {
+        error: 'ask_failed',
+        detail: error instanceof Error ? error.message : String(error),
+      },
+      500,
+    );
+  }
 });
 
 export default rag;

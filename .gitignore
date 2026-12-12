@@ -1,12 +1,40 @@
+# dependencies / build output
 node_modules/
 dist/
 out/
+*.tsbuildinfo
+
+# local Cloudflare state
 .wrangler/
+
+# secrets and env files (never commit real values)
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# logs / OS / editors
 *.log
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# python
 __pycache__/
 *.pyc
 .venv/
+
+# local scratch data
 test-papers/
 test-docs/
+.screenshots/
+.uploads/
+
+# personal documents that must not be published
+job1/
+面试口播稿*.pdf

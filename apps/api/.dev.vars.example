@@ -1,0 +1,5 @@
+# Copy this file to apps/api/.dev.vars for local development and replace the value.
+# .dev.vars is git-ignored and must never be committed.
+JWT_SECRET=change-me-in-local-dev
+# Optional: enables real DeepSeek calls instead of the local heuristic fallback.
+# DEEPSEEK_API_KEY=sk-your-key

@@ -5,6 +5,7 @@ import { roleInTenant } from '../lib/session';
 import { requireTenantAccess, requireUser } from '../middleware/session';
 import {
   appendAgentMessage,
+  bindSessionManuscript,
   createAgentSession,
   getAgentSession,
   listAgentSessions,
@@ -58,6 +59,23 @@ agentHarness.post('/agent/sessions', async (c) => {
       body?.title ?? null,
     );
     return c.json({ session }, 201);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'failed';
+    return c.json({ error: message === 'forbidden' ? 'forbidden' : 'failed' }, message === 'forbidden' ? 403 : 500);
+  }
+});
+
+agentHarness.patch('/agent/sessions/:id', async (c) => {
+  const user = requireUser(c);
+  const body = (await c.req.json().catch(() => null)) as SessionBody | null;
+  if (!body || !('manuscriptId' in body)) return c.json({ error: 'missing_manuscript' }, 400);
+
+  const manuscriptId = typeof body.manuscriptId === 'string' ? body.manuscriptId.trim() || null : null;
+
+  try {
+    const session = await bindSessionManuscript(c.env, user, c.req.param('id'), manuscriptId);
+    if (!session) return c.json({ error: 'not_found' }, 404);
+    return c.json({ session });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'failed';
     return c.json({ error: message === 'forbidden' ? 'forbidden' : 'failed' }, message === 'forbidden' ? 403 : 500);

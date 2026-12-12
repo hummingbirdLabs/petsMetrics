@@ -10,6 +10,8 @@ export interface ChatOptions {
   temperature?: number;
   /** Ask Workers AI to return a JSON object (response_format=json_object). */
   json?: boolean;
+  /** Abandon a model call that takes too long so the caller can fall back. */
+  timeoutMs?: number;
 }
 
 export interface ChatResult {
@@ -20,6 +22,25 @@ export interface ChatResult {
 export interface EmbeddingResult {
   vectors: number[][];
   model: string;
+}
+
+const DEFAULT_CHAT_TIMEOUT_MS = 45_000;
+
+/** Reject after `ms` while keeping the underlying promise handled. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('ai_timeout')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
 /**
@@ -58,7 +79,10 @@ export class ModelRouter {
         };
         if (options.json) inputs.response_format = { type: 'json_object' };
 
-        const result = await this.ai.run(model, inputs);
+        const result = await withTimeout(
+          this.ai.run(model, inputs),
+          options.timeoutMs ?? DEFAULT_CHAT_TIMEOUT_MS,
+        );
         const text = typeof result.response === 'string' ? result.response.trim() : '';
         if (text) return { text, model };
       } catch (error) {

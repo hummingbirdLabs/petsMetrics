@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { RagAskResponse, RagDocumentSummary } from '@vertex/shared';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
 import { Icon } from '../components/Icon';
@@ -72,18 +72,32 @@ export function Knowledge() {
     setAsking(true);
     setAskError(false);
     setAnswer(null);
-    try {
-      const result = await api.ragAsk({
-        tenantId,
-        journalId: journalId || null,
-        question: trimmed,
-      });
-      setAnswer(result);
-    } catch {
-      setAskError(true);
-    } finally {
-      setAsking(false);
+
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const result = await api.ragAsk({
+          tenantId,
+          journalId: journalId || null,
+          question: trimmed,
+        });
+        setAnswer(result);
+        setAsking(false);
+        return;
+      } catch (error) {
+        lastError = error;
+        const retryable = !(error instanceof ApiError) || error.status >= 500;
+        if (attempt === 0 && retryable) {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          continue;
+        }
+        break;
+      }
     }
+
+    console.error('knowledge ask failed', lastError);
+    setAskError(true);
+    setAsking(false);
   };
 
   const onAskSubmit = (event: FormEvent) => {

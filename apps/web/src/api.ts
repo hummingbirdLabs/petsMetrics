@@ -228,6 +228,11 @@ export const api = {
     }),
   agentSession: (sessionId: string) =>
     request<{ session: AgentSessionDetail }>(`/api/agent/sessions/${sessionId}`),
+  bindAgentSessionManuscript: (sessionId: string, manuscriptId: string | null) =>
+    request<{ session: AgentSessionDetail }>(`/api/agent/sessions/${sessionId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ manuscriptId }),
+    }),
   agentMessage: (sessionId: string, content: string, background = false) =>
     request<AgentTurnResponse>(`/api/agent/sessions/${sessionId}/messages`, {
       method: 'POST',

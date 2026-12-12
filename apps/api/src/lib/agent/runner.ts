@@ -96,7 +96,7 @@ function systemPrompt(
     `The current user id is ${userId}.`,
     session.manuscript_id
       ? `This session is scoped to manuscript ${session.manuscript_id}. The title is: ${session.title}.`
-      : 'This session is not scoped to a specific manuscript; only tenant-level tools are available.',
+      : 'This session is not scoped to a manuscript. When the user refers to a manuscript, call manuscript_list first, then pass the matching id to manuscript_read or manuscript_fulltext_search. If manuscript_list returns exactly one manuscript, use it without asking; otherwise ask which one. Never say you cannot access the manuscript before calling manuscript_list. The user can also bind a manuscript to this session from the chat header.',
     'Be concise, practical and explicit about what you did.',
   ].join('\n');
 }

@@ -6,6 +6,7 @@ import type { Env, SessionUser } from '../../types';
 import { recordActivity } from '../activity';
 import { lookupDoi, verifyReferences } from '../crossref';
 import { chunkManuscript, loadManuscriptText, rerankChunks, selectChunks } from '../fulltext';
+import type { ChunkDraft } from '../rag/chunk';
 import type { ModelRouter } from '../harness/model-router';
 import { expandPolicyQuery, lexicalMatch, tokenize } from '../recommendation';
 import { searchPolicyCitations } from '../rag/policy-search';
@@ -57,8 +58,11 @@ interface ManuscriptRow {
   author_affiliation: string | null;
 }
 
-async function loadManuscript(ctx: AgentToolContext): Promise<ManuscriptRow | null> {
-  if (!ctx.manuscriptId) return null;
+async function loadManuscript(
+  ctx: AgentToolContext,
+  manuscriptId: string | null,
+): Promise<ManuscriptRow | null> {
+  if (!manuscriptId) return null;
 
   const row = await ctx.env.DB.prepare(
     `SELECT m.id, m.tenant_id, m.journal_id, m.author_id, m.code, m.title, m.abstract, m.keywords,
@@ -68,7 +72,7 @@ async function loadManuscript(ctx: AgentToolContext): Promise<ManuscriptRow | nu
      JOIN users u ON u.id = m.author_id
      WHERE m.id = ? AND m.tenant_id = ?`,
   )
-    .bind(ctx.manuscriptId, ctx.tenantId)
+    .bind(manuscriptId, ctx.tenantId)
     .first<ManuscriptRow>();
 
   if (!row) return null;
@@ -82,20 +86,6 @@ async function loadManuscript(ctx: AgentToolContext): Promise<ManuscriptRow | nu
     .first<{ ok: number }>();
 
   return assignment ? row : null;
-}
-
-/**
- * Cache one async value for the lifetime of a single agent run. A Cloudflare
- * Worker may only issue a limited number of subrequests per invocation, and D1,
- * R2 and Workers AI calls all count, so repeated tool calls must not re-read the
- * same manuscript row/text.
- */
-function memoize<T>(loader: () => Promise<T>): () => Promise<T> {
-  let cached: Promise<T> | null = null;
-  return () => {
-    cached ??= loader();
-    return cached;
-  };
 }
 
 async function maybeCompleteReviews(
@@ -162,33 +152,139 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
   const reviewer = ctx.role === 'reviewer';
   const tools: ToolSet = {};
 
-  const manuscriptOnce = memoize(() => loadManuscript(ctx));
-  const requireManuscriptOnce = async (): Promise<ManuscriptRow> => {
-    const manuscript = await manuscriptOnce();
-    if (!manuscript) throw new Error('no_accessible_manuscript');
+  // Per-run caches keyed by manuscript id. A Worker invocation has a small
+  // subrequest budget shared by D1, R2 and Workers AI calls, so repeated tool
+  // calls must not re-read the same manuscript row, text or chunks.
+  const manuscriptCache = new Map<string, Promise<ManuscriptRow | null>>();
+  const manuscriptFor = (manuscriptId: string): Promise<ManuscriptRow | null> => {
+    let cached = manuscriptCache.get(manuscriptId);
+    if (!cached) {
+      cached = loadManuscript(ctx, manuscriptId);
+      manuscriptCache.set(manuscriptId, cached);
+    }
+    return cached;
+  };
+
+  /**
+   * A session may be bound to a manuscript, or the model may name one it found
+   * through manuscript_list. Both paths are permission-checked by loadManuscript.
+   */
+  const resolveManuscript = async (manuscriptId?: string): Promise<ManuscriptRow> => {
+    const target = manuscriptId?.trim() || ctx.manuscriptId;
+    const manuscript = target ? await manuscriptFor(target) : null;
+    if (!manuscript) {
+      throw new Error(
+        'no_accessible_manuscript: this session is not bound to a manuscript and no accessible manuscriptId was given. Call manuscript_list first, then pass its id as manuscriptId, or ask the user to bind a manuscript to this session.',
+      );
+    }
     return manuscript;
   };
-  const textOnce = memoize(async () => {
-    const manuscript = await requireManuscriptOnce();
-    return loadManuscriptText(ctx.env, manuscript.id, manuscript.tenant_id);
-  });
-  const chunksOnce = memoize(async () => {
-    const text = await textOnce();
-    if (!text) return [];
-    return chunkManuscript(text, {
-      maxChunks: 80,
-      targetChars: 2_400,
-      overlapChars: 200,
-    });
-  });
+
+  /** Write and review tools stay bound-session only. */
+  const requireBoundManuscript = (): Promise<ManuscriptRow> => resolveManuscript();
+
+  const textCache = new Map<string, Promise<string | null>>();
+  const textFor = (manuscript: ManuscriptRow): Promise<string | null> => {
+    let cached = textCache.get(manuscript.id);
+    if (!cached) {
+      cached = loadManuscriptText(ctx.env, manuscript.id, manuscript.tenant_id);
+      textCache.set(manuscript.id, cached);
+    }
+    return cached;
+  };
+
+  const chunksCache = new Map<string, Promise<ChunkDraft[]>>();
+  const chunksFor = (manuscript: ManuscriptRow): Promise<ChunkDraft[]> => {
+    let cached = chunksCache.get(manuscript.id);
+    if (!cached) {
+      cached = (async () => {
+        const text = await textFor(manuscript);
+        if (!text) return [];
+        return chunkManuscript(text, {
+          maxChunks: 80,
+          targetChars: 2_400,
+          overlapChars: 200,
+        });
+      })();
+      chunksCache.set(manuscript.id, cached);
+    }
+    return cached;
+  };
   const chunkVectors = new Map<string, number[]>();
+
+  tools['manuscript_list'] = tool({
+    description:
+      'List manuscripts the current user may access (authors: their own; reviewers: assigned; editors: the whole tenant). Call this when the session is not bound to a manuscript or the user says "my manuscript" without naming one.',
+    inputSchema: z.object({}),
+    execute: async () => {
+      if (!ctx.role) return { boundManuscriptId: ctx.manuscriptId, manuscripts: [] };
+
+      const conditions = ['m.tenant_id = ?'];
+      const params: unknown[] = [ctx.tenantId];
+      if (!editor) {
+        if (reviewer) {
+          conditions.push(
+            'EXISTS (SELECT 1 FROM reviews rv WHERE rv.manuscript_id = m.id AND rv.reviewer_id = ?)',
+          );
+        } else {
+          conditions.push('m.author_id = ?');
+        }
+        params.push(ctx.user.id);
+      }
+
+      const rows = await ctx.env.DB.prepare(
+        `SELECT m.id, m.code, m.title, m.status, m.article_type, j.name AS journal_name,
+                CASE WHEN EXISTS (
+                  SELECT 1 FROM manuscript_files f
+                  WHERE f.manuscript_id = m.id AND f.tenant_id = m.tenant_id
+                    AND f.parse_status = 'ready' AND f.text_key IS NOT NULL
+                ) OR EXISTS (
+                  SELECT 1 FROM manuscript_text mt WHERE mt.manuscript_id = m.id
+                ) THEN 1 ELSE 0 END AS has_full_text
+         FROM manuscripts m
+         JOIN journals j ON j.id = m.journal_id
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY m.updated_at DESC
+         LIMIT 20`,
+      )
+        .bind(...params)
+        .all<{
+          id: string;
+          code: string;
+          title: string;
+          status: ManuscriptStatus;
+          article_type: string;
+          journal_name: string;
+          has_full_text: number;
+        }>();
+
+      return {
+        boundManuscriptId: ctx.manuscriptId,
+        manuscripts: rows.results.map((row) => ({
+          id: row.id,
+          code: row.code,
+          title: row.title,
+          status: row.status,
+          articleType: row.article_type,
+          journal: row.journal_name,
+          hasFullText: row.has_full_text === 1,
+        })),
+      };
+    },
+  });
 
   tools['manuscript_read'] = tool({
     description:
-      'Read the manuscript metadata (code, title, abstract, keywords, status, article type, journal). Author identity is withheld.',
-    inputSchema: z.object({}),
-    execute: async () => {
-      const manuscript = await requireManuscriptOnce();
+      'Read manuscript metadata (code, title, abstract, keywords, status, article type, journal). Author identity is withheld. Pass manuscriptId from manuscript_list when the session is not bound to one.',
+    inputSchema: z.object({
+      manuscriptId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Manuscript id from manuscript_list; omit to use the manuscript bound to this session'),
+    }),
+    execute: async ({ manuscriptId }) => {
+      const manuscript = await resolveManuscript(manuscriptId);
       return {
         code: manuscript.code,
         title: manuscript.title,
@@ -203,14 +299,19 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
 
   tools['manuscript_fulltext_search'] = tool({
     description:
-      'Search the parsed full text of the current manuscript. Returns section, page and raw excerpts. Use this for claims about the manuscript content.',
+      'Search the parsed full text of a manuscript. Returns section, page and raw excerpts. Use this for claims about the manuscript content. Pass manuscriptId from manuscript_list when the session is not bound to one.',
     inputSchema: z.object({
       query: z.string().min(2).max(500).describe('What to look for in the manuscript'),
       limit: z.number().int().min(1).max(8).optional(),
+      manuscriptId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Manuscript id from manuscript_list; omit to use the manuscript bound to this session'),
     }),
-    execute: async ({ query, limit }) => {
-      await requireManuscriptOnce();
-      const chunks = await chunksOnce();
+    execute: async ({ query, limit, manuscriptId }) => {
+      const manuscript = await resolveManuscript(manuscriptId);
+      const chunks = await chunksFor(manuscript);
       if (chunks.length === 0) return { available: false, retrieval: 'lexical', excerpts: [] };
 
       const queryTokens = new Set([...tokenizeRag(query), ...expandPolicyQuery(query)]);
@@ -244,7 +345,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       query: z.string().min(2).max(500),
     }),
     execute: async ({ query }) => {
-      const manuscript = ctx.manuscriptId ? await manuscriptOnce() : null;
+      const manuscript = ctx.manuscriptId ? await manuscriptFor(ctx.manuscriptId) : null;
       const result = await searchPolicyCitations(ctx.env.DB, ctx.router, {
         tenantId: ctx.tenantId,
         journalId: manuscript?.journal_id ?? null,
@@ -264,7 +365,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       query: z.string().min(2).max(500),
     }),
     execute: async ({ query }) => {
-      const manuscript = ctx.manuscriptId ? await manuscriptOnce() : null;
+      const manuscript = ctx.manuscriptId ? await manuscriptFor(ctx.manuscriptId) : null;
       const result = await searchRag(ctx.env.DB, ctx.router, {
         tenantId: ctx.tenantId,
         journalId: manuscript?.journal_id ?? null,
@@ -310,8 +411,8 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
         .describe('How many references to check; values above 10 are capped at 10'),
     }),
     execute: async ({ limit }) => {
-      await requireManuscriptOnce();
-      const text = await textOnce();
+      const manuscript = await requireBoundManuscript();
+      const text = await textFor(manuscript);
       if (!text) return { available: false, reason: 'full_text_missing' };
       // Every DOI lookup is one outbound fetch, and a Worker invocation has a
       // small subrequest budget shared with D1/R2/AI calls.
@@ -327,7 +428,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       'Read peer-review reports visible to your role. Reviewer identities and confidential editor notes are withheld.',
     inputSchema: z.object({}),
     execute: async () => {
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
 
       if (reviewer) {
         const rows = await ctx.env.DB.prepare(
@@ -388,7 +489,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     inputSchema: z.object({}),
     execute: async () => {
       if (reviewer) throw new Error('forbidden');
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
 
       const decision = await ctx.env.DB.prepare(
         `SELECT decision, letter, created_at
@@ -416,7 +517,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     inputSchema: z.object({}),
     execute: async () => {
       if (!editor) throw new Error('forbidden');
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
 
       const rows = await ctx.env.DB.prepare(
         `SELECT u.id, u.name, u.affiliation, p.expertise, p.recent_topics,
@@ -481,7 +582,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     inputSchema: z.object({}),
     execute: async () => {
       if (!reviewer) throw new Error('forbidden');
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
 
       const review = await ctx.env.DB.prepare(
         `SELECT id, status
@@ -526,7 +627,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     }),
     execute: async ({ recommendation, comments, confidentialNote }) => {
       if (!reviewer) throw new Error('forbidden');
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
 
       const review = await ctx.env.DB.prepare(
         `SELECT id, status
@@ -578,7 +679,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     }),
     execute: async ({ reviewerId, dueDate }) => {
       if (!editor) throw new Error('forbidden');
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
       if (manuscript.status !== 'submitted' && manuscript.status !== 'under_review') {
         return { ok: false, error: 'invalid_state' };
       }
@@ -641,7 +742,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     }),
     execute: async ({ decision, letter }) => {
       if (!editor) throw new Error('forbidden');
-      const manuscript = await requireManuscriptOnce();
+      const manuscript = await requireBoundManuscript();
       if (!DECISION_STATUSES.includes(manuscript.status)) {
         return { ok: false, error: 'invalid_state' };
       }

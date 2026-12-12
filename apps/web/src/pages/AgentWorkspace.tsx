@@ -48,6 +48,8 @@ export function AgentWorkspace() {
   const [manuscripts, setManuscripts] = useState<ManuscriptSummary[]>([]);
   const [active, setActive] = useState<AgentSessionDetail | null>(null);
   const [selectedManuscriptId, setSelectedManuscriptId] = useState(queryManuscriptId ?? '');
+  const [bindManuscriptId, setBindManuscriptId] = useState('');
+  const [binding, setBinding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -71,6 +73,10 @@ export function AgentWorkspace() {
       .then(([sessionResult, manuscriptResult]) => {
         setSessions(sessionResult.sessions);
         setManuscripts(manuscriptResult.manuscripts);
+        // An author asking the agent about "my manuscript" expects it to be
+        // readable, so default the new-session selector to the latest one.
+        if (queryManuscriptId || role !== 'author') return;
+        setSelectedManuscriptId((current) => current || manuscriptResult.manuscripts[0]?.id || '');
       })
       .catch(() => setError(t('agentWs.error')))
       .finally(() => setLoadingSessions(false));
@@ -103,6 +109,7 @@ export function AgentWorkspace() {
       const result = await api.agentSession(sessionId);
       setActive(result.session);
       setSelectedManuscriptId(result.session.manuscriptId ?? '');
+      setBindManuscriptId('');
       setStreaming('');
       setLiveTools([]);
     } catch {
@@ -124,6 +131,34 @@ export function AgentWorkspace() {
       setNewTitle('');
     } catch {
       setError(t('agentWs.error'));
+    }
+  }
+
+  async function bindManuscript(manuscriptId: string) {
+    if (!active || !manuscriptId) return;
+    setBinding(true);
+    setError(null);
+    try {
+      const result = await api.bindAgentSessionManuscript(active.id, manuscriptId);
+      setActive(result.session);
+      setSessions((previous) =>
+        previous.map((session) =>
+          session.id === result.session.id
+            ? {
+                ...session,
+                manuscriptId: result.session.manuscriptId,
+                manuscriptCode: result.session.manuscriptCode,
+                manuscriptTitle: result.session.manuscriptTitle,
+                title: result.session.title,
+              }
+            : session,
+        ),
+      );
+      setBindManuscriptId('');
+    } catch {
+      setError(t('agentWs.error'));
+    } finally {
+      setBinding(false);
     }
   }
 
@@ -326,6 +361,29 @@ export function AgentWorkspace() {
                     {active.manuscriptCode ?? t('agentWs.noManuscript')} ·{' '}
                     {t(`agentWs.${active.status}`)}
                   </p>
+                  {!active.manuscriptId && (
+                    <div className="agent-bind-row">
+                      <select
+                        value={bindManuscriptId}
+                        onChange={(event) => setBindManuscriptId(event.target.value)}
+                      >
+                        <option value="">{t('agentWs.chooseManuscript')}</option>
+                        {manuscripts.map((manuscript) => (
+                          <option key={manuscript.id} value={manuscript.id}>
+                            {manuscript.code} · {manuscript.title}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        disabled={!bindManuscriptId || binding}
+                        onClick={() => void bindManuscript(bindManuscriptId)}
+                      >
+                        {t('agentWs.bindManuscript')}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <span className="mode-badge mode-extractive">{t('agentWs.writeWarning')}</span>
               </header>

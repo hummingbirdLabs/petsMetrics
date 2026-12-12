@@ -178,6 +178,61 @@ export async function createAgentSession(
   };
 }
 
+/**
+ * Bind (or unbind) a manuscript on an existing session. Used by the agent
+ * workspace when a session was created without a manuscript, so the run can
+ * read the manuscript instead of failing with no_accessible_manuscript.
+ */
+export async function bindSessionManuscript(
+  env: Env,
+  user: SessionUser,
+  sessionId: string,
+  manuscriptId: string | null,
+): Promise<AgentSessionDetail | null> {
+  const session = await env.DB.prepare(
+    `SELECT s.id, s.tenant_id, s.title, s.manuscript_id,
+            m.code AS manuscript_code, m.title AS manuscript_title
+     FROM agent_sessions s
+     LEFT JOIN manuscripts m ON m.id = s.manuscript_id
+     WHERE s.id = ? AND s.user_id = ?`,
+  )
+    .bind(sessionId, user.id)
+    .first<{
+      id: string;
+      tenant_id: string;
+      title: string;
+      manuscript_id: string | null;
+      manuscript_code: string | null;
+      manuscript_title: string | null;
+    }>();
+  if (!session) return null;
+
+  const role = roleInTenant(user, session.tenant_id);
+  if (!role) throw new Error('forbidden');
+
+  let manuscript: ManuscriptAccessRow | null = null;
+  if (manuscriptId) {
+    manuscript = await canUseManuscript(env, user, role, manuscriptId);
+    if (!manuscript) throw new Error('forbidden');
+  }
+
+  const autoTitle =
+    !session.manuscript_code ||
+    !session.manuscript_title ||
+    session.title === 'New agent session' ||
+    session.title === `${session.manuscript_code} · ${session.manuscript_title}`;
+  const title =
+    manuscript && autoTitle ? `${manuscript.code} · ${manuscript.title}` : session.title;
+
+  await env.DB.prepare(
+    'UPDATE agent_sessions SET manuscript_id = ?, title = ?, updated_at = ? WHERE id = ?',
+  )
+    .bind(manuscript?.id ?? null, title, new Date().toISOString(), session.id)
+    .run();
+
+  return getAgentSession(env, user, session.id);
+}
+
 export async function listAgentSessions(
   env: Env,
   user: SessionUser,
