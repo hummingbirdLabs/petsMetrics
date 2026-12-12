@@ -27,6 +27,19 @@ interface MessageBody {
   background?: boolean;
 }
 
+const STALE_RUNNING_MS = 2 * 60 * 1000;
+
+/**
+ * A dropped client connection terminates the Worker invocation before it can
+ * write a final status, so a session left "running" for too long must be
+ * reclaimable instead of blocking every later message with 409.
+ */
+function isBlockedByRunning(session: { status: string; updated_at: string }): boolean {
+  if (session.status !== 'running') return false;
+  const updatedAt = Date.parse(session.updated_at);
+  return Number.isNaN(updatedAt) || Date.now() - updatedAt < STALE_RUNNING_MS;
+}
+
 agentHarness.post('/agent/sessions', async (c) => {
   const user = requireUser(c);
   const body = (await c.req.json().catch(() => null)) as SessionBody | null;
@@ -80,7 +93,7 @@ agentHarness.post('/agent/sessions/:id/messages', async (c) => {
 
   const session = await loadSessionRow(c.env, sessionId, user.id);
   if (!session) return c.json({ error: 'not_found' }, 404);
-  if (session.status === 'running') return c.json({ error: 'session_running' }, 409);
+  if (isBlockedByRunning(session)) return c.json({ error: 'session_running' }, 409);
   if (!roleInTenant(user, session.tenant_id)) return c.json({ error: 'forbidden' }, 403);
 
   await appendAgentMessage(c.env, {
@@ -153,7 +166,7 @@ agentHarness.post('/agent/sessions/:id/messages/stream', async (c) => {
 
   const session = await loadSessionRow(c.env, sessionId, user.id);
   if (!session) return c.json({ error: 'not_found' }, 404);
-  if (session.status === 'running') return c.json({ error: 'session_running' }, 409);
+  if (isBlockedByRunning(session)) return c.json({ error: 'session_running' }, 409);
   if (!roleInTenant(user, session.tenant_id)) return c.json({ error: 'forbidden' }, 403);
 
   return streamSSE(c, async (stream) => {

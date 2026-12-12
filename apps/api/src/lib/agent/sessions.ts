@@ -247,9 +247,10 @@ export async function loadSessionRow(
   manuscript_id: string | null;
   title: string;
   status: AgentSessionStatus;
+  updated_at: string;
 } | null> {
   const row = await env.DB.prepare(
-    `SELECT id, tenant_id, user_id, actor_role, manuscript_id, title, status
+    `SELECT id, tenant_id, user_id, actor_role, manuscript_id, title, status, updated_at
      FROM agent_sessions
      WHERE id = ? AND user_id = ?`,
   )
@@ -262,6 +263,7 @@ export async function loadSessionRow(
       manuscript_id: string | null;
       title: string;
       status: AgentSessionStatus;
+      updated_at: string;
     }>();
 
   return row ?? null;
