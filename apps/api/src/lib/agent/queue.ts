@@ -1,7 +1,7 @@
 import type { Env } from '../../types';
 import { loadSessionUser } from '../session';
 import { appendAgentMessage, loadSessionMessages, loadSessionRow, updateSessionStatus } from './sessions';
-import { runAgent } from './runner';
+import { describeAgentError, runAgent } from './runner';
 
 export interface AgentQueueMessage {
   sessionId: string;
@@ -46,7 +46,7 @@ export async function handleAgentQueue(
         sessionId,
         tenantId: message.body.tenantId,
         role: 'assistant',
-        content: '后台任务失败。请检查 DeepSeek 配置或稍后重试。',
+        content: `后台任务失败：${describeAgentError(error)}`,
         model: null,
         provider: null,
       });

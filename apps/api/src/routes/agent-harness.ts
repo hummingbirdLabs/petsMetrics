@@ -12,7 +12,7 @@ import {
   loadSessionRow,
   updateSessionStatus,
 } from '../lib/agent/sessions';
-import { runAgent, streamAgent } from '../lib/agent/runner';
+import { describeAgentError, runAgent, streamAgent } from '../lib/agent/runner';
 
 const agentHarness = new Hono<AppEnv>();
 
@@ -138,7 +138,7 @@ agentHarness.post('/agent/sessions/:id/messages', async (c) => {
   } catch (error) {
     console.error('agent message failed', error);
     await updateSessionStatus(c.env, session.id, 'failed');
-    return c.json({ error: 'agent_failed' }, 500);
+    return c.json({ error: 'agent_failed', detail: describeAgentError(error) }, 500);
   }
 });
 
@@ -176,30 +176,43 @@ agentHarness.post('/agent/sessions/:id/messages/stream', async (c) => {
             data: JSON.stringify({ delta }),
           });
         },
-        onToolCall: async (tool, input) => {
+        onToolCall: async (tool, input, toolCallId) => {
           await stream.writeSSE({
             event: 'tool-call',
-            data: JSON.stringify({ tool, input }),
+            data: JSON.stringify({ tool, input, toolCallId }),
           });
         },
-        onToolResult: async (tool, ok) => {
+        onToolResult: async (tool, ok, toolCallId) => {
           await stream.writeSSE({
             event: 'tool-result',
-            data: JSON.stringify({ tool, ok }),
+            data: JSON.stringify({ tool, ok, toolCallId }),
           });
         },
       });
 
+      const partial = result.content || contentSoFar;
       const messageId = await appendAgentMessage(c.env, {
         sessionId: session.id,
         tenantId: session.tenant_id,
         role: 'assistant',
-        content: result.content || contentSoFar,
+        content: result.error
+          ? [partial, `⚠️ ${result.error}`].filter(Boolean).join('\n\n')
+          : partial,
         toolCalls: result.toolCalls,
         toolResults: result.toolResults,
         model: result.model,
         provider: result.provider,
       });
+
+      if (result.error) {
+        await updateSessionStatus(c.env, session.id, 'failed');
+        await stream.writeSSE({
+          event: 'error',
+          data: JSON.stringify({ message: result.error, messageId }),
+        });
+        return;
+      }
+
       await updateSessionStatus(c.env, session.id, 'active');
       await stream.writeSSE({
         event: 'done',
@@ -210,9 +223,7 @@ agentHarness.post('/agent/sessions/:id/messages/stream', async (c) => {
       await updateSessionStatus(c.env, session.id, 'failed');
       await stream.writeSSE({
         event: 'error',
-        data: JSON.stringify({
-          message: error instanceof Error ? error.message : 'agent_failed',
-        }),
+        data: JSON.stringify({ message: describeAgentError(error) }),
       });
     }
   });

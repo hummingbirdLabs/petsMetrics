@@ -13,6 +13,7 @@ import { searchRag, tokenizeRag } from '../rag/store';
 import { isEditorRole } from '../session';
 
 const RECOMMENDATIONS: Recommendation[] = ['accept', 'minor_revision', 'major_revision', 'reject'];
+const CROSSREF_AGENT_LIMIT = 10;
 const DECISION_STATUSES: ManuscriptStatus[] = [
   'submitted',
   'under_review',
@@ -83,10 +84,18 @@ async function loadManuscript(ctx: AgentToolContext): Promise<ManuscriptRow | nu
   return assignment ? row : null;
 }
 
-async function requireManuscript(ctx: AgentToolContext): Promise<ManuscriptRow> {
-  const manuscript = await loadManuscript(ctx);
-  if (!manuscript) throw new Error('no_accessible_manuscript');
-  return manuscript;
+/**
+ * Cache one async value for the lifetime of a single agent run. A Cloudflare
+ * Worker may only issue a limited number of subrequests per invocation, and D1,
+ * R2 and Workers AI calls all count, so repeated tool calls must not re-read the
+ * same manuscript row/text.
+ */
+function memoize<T>(loader: () => Promise<T>): () => Promise<T> {
+  let cached: Promise<T> | null = null;
+  return () => {
+    cached ??= loader();
+    return cached;
+  };
 }
 
 async function maybeCompleteReviews(
@@ -153,12 +162,33 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
   const reviewer = ctx.role === 'reviewer';
   const tools: ToolSet = {};
 
+  const manuscriptOnce = memoize(() => loadManuscript(ctx));
+  const requireManuscriptOnce = async (): Promise<ManuscriptRow> => {
+    const manuscript = await manuscriptOnce();
+    if (!manuscript) throw new Error('no_accessible_manuscript');
+    return manuscript;
+  };
+  const textOnce = memoize(async () => {
+    const manuscript = await requireManuscriptOnce();
+    return loadManuscriptText(ctx.env, manuscript.id, manuscript.tenant_id);
+  });
+  const chunksOnce = memoize(async () => {
+    const text = await textOnce();
+    if (!text) return [];
+    return chunkManuscript(text, {
+      maxChunks: 80,
+      targetChars: 2_400,
+      overlapChars: 200,
+    });
+  });
+  const chunkVectors = new Map<string, number[]>();
+
   tools['manuscript_read'] = tool({
     description:
       'Read the manuscript metadata (code, title, abstract, keywords, status, article type, journal). Author identity is withheld.',
     inputSchema: z.object({}),
     execute: async () => {
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
       return {
         code: manuscript.code,
         title: manuscript.title,
@@ -179,22 +209,17 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       limit: z.number().int().min(1).max(8).optional(),
     }),
     execute: async ({ query, limit }) => {
-      const manuscript = await requireManuscript(ctx);
-      const text = await loadManuscriptText(ctx.env, manuscript.id, manuscript.tenant_id);
-      if (!text) return { available: false, retrieval: 'lexical', excerpts: [] };
+      await requireManuscriptOnce();
+      const chunks = await chunksOnce();
+      if (chunks.length === 0) return { available: false, retrieval: 'lexical', excerpts: [] };
 
-      const chunks = chunkManuscript(text, {
-        maxChunks: 80,
-        targetChars: 2_400,
-        overlapChars: 200,
-      });
       const queryTokens = new Set([...tokenizeRag(query), ...expandPolicyQuery(query)]);
       const candidates = selectChunks(chunks, queryTokens, {
         maxCandidates: limit ?? 6,
         broadSampling: true,
         lexicalTop: 6,
       });
-      const retrieval = await rerankChunks(candidates, query, ctx.router);
+      const retrieval = await rerankChunks(candidates, query, ctx.router, chunkVectors);
       const ranked = [...candidates]
         .sort((a, b) => b.score - a.score)
         .slice(0, limit ?? 6);
@@ -219,7 +244,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       query: z.string().min(2).max(500),
     }),
     execute: async ({ query }) => {
-      const manuscript = ctx.manuscriptId ? await loadManuscript(ctx) : null;
+      const manuscript = ctx.manuscriptId ? await manuscriptOnce() : null;
       const result = await searchPolicyCitations(ctx.env.DB, ctx.router, {
         tenantId: ctx.tenantId,
         journalId: manuscript?.journal_id ?? null,
@@ -239,7 +264,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       query: z.string().min(2).max(500),
     }),
     execute: async ({ query }) => {
-      const manuscript = ctx.manuscriptId ? await loadManuscript(ctx) : null;
+      const manuscript = ctx.manuscriptId ? await manuscriptOnce() : null;
       const result = await searchRag(ctx.env.DB, ctx.router, {
         tenantId: ctx.tenantId,
         journalId: manuscript?.journal_id ?? null,
@@ -274,15 +299,25 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
 
   tools['crossref_verify_references'] = tool({
     description:
-      'Verify the reference list of the current manuscript against Crossref. Returns one status per reference: verified, matched (found by title), retracted, doi_mismatch or not_found, with DOI links and Crossref metadata.',
+      'Verify the reference list of the current manuscript against Crossref. Returns one status per reference: verified, matched (found by title), retracted, doi_mismatch or not_found, with DOI links and Crossref metadata. At most 10 references are checked per call.',
     inputSchema: z.object({
-      limit: z.number().int().min(1).max(20).optional().describe('How many references to check'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(20)
+        .optional()
+        .describe('How many references to check; values above 10 are capped at 10'),
     }),
     execute: async ({ limit }) => {
-      const manuscript = await requireManuscript(ctx);
-      const text = await loadManuscriptText(ctx.env, manuscript.id, manuscript.tenant_id);
+      await requireManuscriptOnce();
+      const text = await textOnce();
       if (!text) return { available: false, reason: 'full_text_missing' };
-      const report = await verifyReferences(ctx.env, text, { limit });
+      // Every DOI lookup is one outbound fetch, and a Worker invocation has a
+      // small subrequest budget shared with D1/R2/AI calls.
+      const report = await verifyReferences(ctx.env, text, {
+        limit: Math.min(limit ?? 5, CROSSREF_AGENT_LIMIT),
+      });
       return { available: true, report };
     },
   });
@@ -292,7 +327,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
       'Read peer-review reports visible to your role. Reviewer identities and confidential editor notes are withheld.',
     inputSchema: z.object({}),
     execute: async () => {
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
 
       if (reviewer) {
         const rows = await ctx.env.DB.prepare(
@@ -353,7 +388,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     inputSchema: z.object({}),
     execute: async () => {
       if (reviewer) throw new Error('forbidden');
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
 
       const decision = await ctx.env.DB.prepare(
         `SELECT decision, letter, created_at
@@ -381,7 +416,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     inputSchema: z.object({}),
     execute: async () => {
       if (!editor) throw new Error('forbidden');
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
 
       const rows = await ctx.env.DB.prepare(
         `SELECT u.id, u.name, u.affiliation, p.expertise, p.recent_topics,
@@ -446,7 +481,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     inputSchema: z.object({}),
     execute: async () => {
       if (!reviewer) throw new Error('forbidden');
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
 
       const review = await ctx.env.DB.prepare(
         `SELECT id, status
@@ -491,7 +526,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     }),
     execute: async ({ recommendation, comments, confidentialNote }) => {
       if (!reviewer) throw new Error('forbidden');
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
 
       const review = await ctx.env.DB.prepare(
         `SELECT id, status
@@ -543,7 +578,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     }),
     execute: async ({ reviewerId, dueDate }) => {
       if (!editor) throw new Error('forbidden');
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
       if (manuscript.status !== 'submitted' && manuscript.status !== 'under_review') {
         return { ok: false, error: 'invalid_state' };
       }
@@ -606,7 +641,7 @@ export function buildAgentTools(ctx: AgentToolContext): ToolSet {
     }),
     execute: async ({ decision, letter }) => {
       if (!editor) throw new Error('forbidden');
-      const manuscript = await requireManuscript(ctx);
+      const manuscript = await requireManuscriptOnce();
       if (!DECISION_STATUSES.includes(manuscript.status)) {
         return { ok: false, error: 'invalid_state' };
       }

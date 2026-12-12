@@ -16,12 +16,49 @@ export interface AgentRunResult {
   toolResults: Array<{ tool: string; ok: boolean; output?: unknown; error?: string }>;
   model: string;
   provider: string;
+  /** Set when the run stopped early; partial content and tool trace are kept. */
+  error?: string;
 }
 
 export interface AgentStreamCallbacks {
   onText: (delta: string) => void | Promise<void>;
-  onToolCall: (tool: string, input: unknown) => void | Promise<void>;
-  onToolResult: (tool: string, ok: boolean) => void | Promise<void>;
+  onToolCall: (tool: string, input: unknown, toolCallId: string) => void | Promise<void>;
+  onToolResult: (tool: string, ok: boolean, toolCallId: string) => void | Promise<void>;
+}
+
+const SUBREQUEST_LIMIT = /too many subrequests/i;
+
+/**
+ * Turn provider/runtime failures into something the UI can show. The generic
+ * "check your DeepSeek config" message hid real causes such as a Worker
+ * invocation running out of subrequests.
+ */
+export function describeAgentError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  const statusCode =
+    typeof (error as { statusCode?: unknown })?.statusCode === 'number'
+      ? (error as { statusCode: number }).statusCode
+      : null;
+
+  if (message === 'deepseek_not_configured') {
+    return '未配置 DeepSeek API Key，Agent 无法运行。';
+  }
+  if (SUBREQUEST_LIMIT.test(message)) {
+    return '本次任务调用的外部服务过多（Cloudflare 单次请求子请求额度已用尽），已中止。请把任务拆成更小的步骤重试。';
+  }
+  if (statusCode === 401 || statusCode === 403) {
+    return 'DeepSeek 鉴权失败（401/403），请检查 API Key 配置。';
+  }
+  if (statusCode === 429) {
+    return 'DeepSeek 触发限流（429），请稍后重试。';
+  }
+  if (statusCode !== null && statusCode >= 500) {
+    return `DeepSeek 服务暂时不可用（${statusCode}），请稍后重试。`;
+  }
+  if (error instanceof Error && (error.name === 'AbortError' || /timed? ?out/i.test(message))) {
+    return '模型请求超时，请重试。';
+  }
+  return message ? `Agent 运行失败：${message}` : 'Agent 运行失败，请重试。';
 }
 
 interface AgentSessionContext {
@@ -162,54 +199,62 @@ export async function streamAgent(
   const results: Array<{ tool: string; ok: boolean; output?: unknown; error?: string }> = [];
   let content = '';
 
-  for await (const part of result.fullStream) {
-    if (part.type === 'text-delta') {
-      content += part.text;
-      await callbacks.onText(part.text);
-      continue;
-    }
-
-    if (part.type === 'tool-call') {
-      const input = (part as { input?: unknown }).input ?? {};
-      calls.push({ tool: part.toolName, input });
-      await callbacks.onToolCall(part.toolName, input);
-      continue;
-    }
-
-    if (part.type === 'tool-result') {
-      const output = (part as { output?: unknown }).output;
-      const failed =
-        output &&
-        typeof output === 'object' &&
-        'ok' in output &&
-        (output as { ok?: unknown }).ok === false;
-      results.push({ tool: part.toolName, ok: !failed, output });
-      await callbacks.onToolResult(part.toolName, !failed);
-      continue;
-    }
-
-    if (part.type === 'tool-error') {
-      const error = (part as { error?: unknown }).error;
-      results.push({
-        tool: part.toolName,
-        ok: false,
-        error: error instanceof Error ? error.message : 'tool_failed',
-      });
-      await callbacks.onToolResult(part.toolName, false);
-      continue;
-    }
-
-    if (part.type === 'error') {
-      const error = (part as { error?: unknown }).error;
-      throw error instanceof Error ? error : new Error('agent_stream_error');
-    }
-  }
-
-  return {
+  const finish = (error?: string): AgentRunResult => ({
     content,
     toolCalls: calls,
     toolResults: results,
     model,
     provider,
-  };
+    error,
+  });
+
+  try {
+    for await (const part of result.fullStream) {
+      if (part.type === 'text-delta') {
+        content += part.text;
+        await callbacks.onText(part.text);
+        continue;
+      }
+
+      if (part.type === 'tool-call') {
+        const input = (part as { input?: unknown }).input ?? {};
+        calls.push({ tool: part.toolName, input });
+        await callbacks.onToolCall(part.toolName, input, part.toolCallId);
+        continue;
+      }
+
+      if (part.type === 'tool-result') {
+        const output = (part as { output?: unknown }).output;
+        const failed =
+          output &&
+          typeof output === 'object' &&
+          'ok' in output &&
+          (output as { ok?: unknown }).ok === false;
+        results.push({ tool: part.toolName, ok: !failed, output });
+        await callbacks.onToolResult(part.toolName, !failed, part.toolCallId);
+        continue;
+      }
+
+      if (part.type === 'tool-error') {
+        const error = (part as { error?: unknown }).error;
+        results.push({
+          tool: part.toolName,
+          ok: false,
+          error: error instanceof Error ? error.message : 'tool_failed',
+        });
+        await callbacks.onToolResult(part.toolName, false, part.toolCallId);
+        continue;
+      }
+
+      if (part.type === 'error') {
+        const error = (part as { error?: unknown }).error;
+        throw error instanceof Error ? error : new Error('agent_stream_error');
+      }
+    }
+  } catch (error) {
+    console.error('agent stream failed', error);
+    return finish(describeAgentError(error));
+  }
+
+  return finish();
 }

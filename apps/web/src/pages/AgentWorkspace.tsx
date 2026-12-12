@@ -4,7 +4,6 @@ import { useSearchParams } from 'react-router-dom';
 import type {
   AgentSessionDetail,
   AgentSessionSummary,
-  AgentToolCallRecord,
   ManuscriptSummary,
 } from '@vertex/shared';
 import { api, ApiError } from '../api';
@@ -26,6 +25,19 @@ function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+interface LiveToolChip {
+  id?: string;
+  tool: string;
+  ok: boolean;
+}
+
+function lastPendingIndex(tools: LiveToolChip[], tool: string): number {
+  for (let index = tools.length - 1; index >= 0; index -= 1) {
+    if (tools[index].tool === tool && !tools[index].ok) return index;
+  }
+  return -1;
+}
+
 export function AgentWorkspace() {
   const { boot } = useAuth();
   const { t, locale } = useI18n();
@@ -41,7 +53,7 @@ export function AgentWorkspace() {
   const [sending, setSending] = useState(false);
   const [background, setBackground] = useState(false);
   const [streaming, setStreaming] = useState('');
-  const [liveTools, setLiveTools] = useState<AgentToolCallRecord[]>([]);
+  const [liveTools, setLiveTools] = useState<LiveToolChip[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const autoOpened = useRef(false);
@@ -117,7 +129,7 @@ export function AgentWorkspace() {
 
   function applySseChunk(
     chunk: string,
-    state: { text: string; tools: AgentToolCallRecord[] },
+    state: { text: string; tools: LiveToolChip[]; error: string | null },
     onDone: () => void,
   ) {
     let event = 'message';
@@ -143,25 +155,32 @@ export function AgentWorkspace() {
 
     if (event === 'tool-call') {
       const tool = typeof parsed.tool === 'string' ? parsed.tool : 'tool';
-      state.tools = [...state.tools, { tool, input: parsed.input, ok: false }];
+      const id = typeof parsed.toolCallId === 'string' ? parsed.toolCallId : undefined;
+      state.tools = [...state.tools, { id, tool, ok: false }];
       setLiveTools(state.tools);
       return;
     }
 
     if (event === 'tool-result') {
       const tool = typeof parsed.tool === 'string' ? parsed.tool : 'tool';
+      const id = typeof parsed.toolCallId === 'string' ? parsed.toolCallId : undefined;
       const ok = parsed.ok === true;
-      state.tools = state.tools.map((item, index) =>
-        index === state.tools.length - 1 && item.tool === tool ? { ...item, ok } : item,
-      );
-      setLiveTools(state.tools);
+      const index = id
+        ? state.tools.findIndex((item) => item.id === id)
+        : lastPendingIndex(state.tools, tool);
+      if (index >= 0) {
+        state.tools = state.tools.map((item, itemIndex) =>
+          itemIndex === index ? { ...item, ok } : item,
+        );
+        setLiveTools(state.tools);
+      }
       return;
     }
 
     if (event === 'done') onDone();
 
     if (event === 'error') {
-      throw new Error(typeof parsed.message === 'string' ? parsed.message : 'agent_failed');
+      state.error = typeof parsed.message === 'string' ? parsed.message : t('agentWs.error');
     }
   }
 
@@ -194,7 +213,7 @@ export function AgentWorkspace() {
       if (!reader) throw new Error('no_stream');
 
       const decoder = new TextDecoder();
-      const state = { text: '', tools: [] as AgentToolCallRecord[] };
+      const state = { text: '', tools: [] as LiveToolChip[], error: null as string | null };
       let buffer = '';
       let finished = false;
 
@@ -211,6 +230,8 @@ export function AgentWorkspace() {
           });
         }
       }
+
+      if (state.error) setError(state.error);
 
       const refreshed = await api.agentSession(active.id);
       setActive(refreshed.session);

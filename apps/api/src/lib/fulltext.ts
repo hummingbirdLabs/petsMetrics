@@ -152,6 +152,7 @@ export async function rerankChunks(
   candidates: ManuscriptChunk[],
   query: string,
   router: ModelRouter,
+  vectorCache?: Map<string, number[]>,
 ): Promise<'semantic' | 'lexical'> {
   if (!router.canEmbed || candidates.length === 0) return 'lexical';
 
@@ -159,20 +160,40 @@ export async function rerankChunks(
   const queryVector = queryEmbedding?.vectors[0];
   if (!queryVector) return 'lexical';
 
-  const documentEmbedding = await router.embed(
-    candidates.map((candidate) => candidate.content.slice(0, 4_000)),
-  );
-  if (!documentEmbedding) return 'lexical';
+  // Chunk embeddings can be reused by later searches in the same agent run,
+  // which keeps the number of Workers AI subrequests down.
+  const vectors = new Map<ManuscriptChunk, number[]>();
+  if (vectorCache) {
+    for (const candidate of candidates) {
+      const cached = vectorCache.get(candidate.content);
+      if (cached) vectors.set(candidate, cached);
+    }
+  }
+
+  const missing = candidates.filter((candidate) => !vectors.has(candidate));
+  if (missing.length > 0) {
+    const documentEmbedding = await router.embed(
+      missing.map((candidate) => candidate.content.slice(0, 4_000)),
+    );
+    if (!documentEmbedding) return 'lexical';
+
+    missing.forEach((candidate, index) => {
+      const vector = documentEmbedding.vectors[index];
+      if (!vector) return;
+      vectors.set(candidate, vector);
+      vectorCache?.set(candidate.content, vector);
+    });
+  }
 
   let usedSemantic = false;
-  candidates.forEach((candidate, index) => {
-    const vector = documentEmbedding.vectors[index];
-    if (!vector) return;
+  for (const candidate of candidates) {
+    const vector = vectors.get(candidate);
+    if (!vector) continue;
 
     candidate.semanticScore = cosine(queryVector, vector);
     if (candidate.semanticScore > 0) usedSemantic = true;
     candidate.score = candidate.lexicalScore * 0.55 + candidate.semanticScore * 0.45;
-  });
+  }
 
   return usedSemantic ? 'semantic' : 'lexical';
 }
